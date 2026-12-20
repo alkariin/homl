@@ -30,6 +30,10 @@ enum LocalStorageKey {
   /// preference of this device, kept across logouts.
   themeMode,
 
+  /// The colors picked in the appearance settings (a [ColorTheme] name), on
+  /// top of [themeMode]: kept the same way.
+  colorTheme,
+
   /// The API base URL picked on the login screen (helpers/server_address.dart).
   /// Kept across logouts and account deletion: the server is still there.
   serverUrl,

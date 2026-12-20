@@ -22,5 +22,7 @@ Future<void> main() async {
   await ServerAddress.load();
   // The saved appearance too: a dark choice on a light system must not show
   // a light frame first.
-  runApp(App(themeMode: await AppCubit.loadThemeMode()));
+  runApp(App(
+      themeMode: await AppCubit.loadThemeMode(),
+      colorTheme: await AppCubit.loadColorTheme()));
 }

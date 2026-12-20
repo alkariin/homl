@@ -2,6 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:homl/helpers/colors.dart';
 
+/// The colors the user picks in the appearance settings, on top of light or
+/// dark: [plain] greys (the default) or [ivory], a warm off-white (a warm
+/// charcoal in the dark). A preference of this device, like the brightness.
+enum ColorTheme { plain, ivory }
+
 /// The app's own colors, light and dark: what the widgets paint with instead
 /// of white and black, read through [HomlColorsOf.homl].
 @immutable
@@ -30,6 +35,10 @@ class HomlColors extends ThemeExtension<HomlColors> {
   /// Thin rules and borders that must show (the app bar's bottom line).
   final Color rule;
 
+  /// The gold-tinted panel that stands out of the list ("On this day"):
+  /// opaque, a tint the background does not already have.
+  final Color highlight;
+
   const HomlColors({
     required this.ink,
     required this.card,
@@ -39,6 +48,7 @@ class HomlColors extends ThemeExtension<HomlColors> {
     required this.shadow,
     required this.quiet,
     required this.rule,
+    required this.highlight,
   });
 
   static const light = HomlColors(
@@ -50,6 +60,8 @@ class HomlColors extends ThemeExtension<HomlColors> {
     shadow: Color(0x0A000000),
     quiet: Color(0xFFE9E9E7),
     rule: Color(0xFFB7B7B7),
+    // The gold at 11 % over the background.
+    highlight: Color(0xFFF7F2E5),
   );
 
   /// Not black on white turned over: a soft white on deep greys, the cards
@@ -63,7 +75,47 @@ class HomlColors extends ThemeExtension<HomlColors> {
     shadow: Color(0x40000000),
     quiet: Color(0xFF3A3A3C),
     rule: Color(0xFF4A4A4C),
+    highlight: Color(0xFF272317),
   );
+
+  /// [ColorTheme.ivory], light: the cards stay white on a warm off-white, so
+  /// they stand out more. The plain gold tint of the "On this day" panel
+  /// would melt into that background: here the panel is a near-white cream,
+  /// lighter than the background.
+  static const ivoryLight = HomlColors(
+    ink: Color(0xFF000000),
+    card: Color(0xFFFFFFFF),
+    background: Color(0xFFF4F1E8),
+    field: Color(0xFFF4F4F2),
+    hairline: Color(0x0F000000),
+    shadow: Color(0x0A000000),
+    quiet: Color(0xFFE9E9E7),
+    rule: Color(0xFFB7B7B7),
+    highlight: Color(0xFFFFFBF0),
+  );
+
+  /// [ColorTheme.ivory], dark: a warm charcoal, the cards and fields warmed
+  /// to match; the "On this day" panel is the gold at 16 % over a card.
+  static const ivoryDark = HomlColors(
+    ink: Color(0xFFECECEA),
+    card: Color(0xFF211F1B),
+    background: Color(0xFF15130F),
+    field: Color(0xFF2D2A25),
+    hairline: Color(0x17FFFFFF),
+    shadow: Color(0x40000000),
+    quiet: Color(0xFF3A3A3C),
+    rule: Color(0xFF4A4A4C),
+    highlight: Color(0xFF3D351F),
+  );
+
+  /// The colors of [theme] in [brightness].
+  static HomlColors of(Brightness brightness, ColorTheme theme) =>
+      switch ((theme, brightness)) {
+        (ColorTheme.plain, Brightness.light) => light,
+        (ColorTheme.plain, Brightness.dark) => dark,
+        (ColorTheme.ivory, Brightness.light) => ivoryLight,
+        (ColorTheme.ivory, Brightness.dark) => ivoryDark,
+      };
 
   @override
   HomlColors copyWith({
@@ -75,6 +127,7 @@ class HomlColors extends ThemeExtension<HomlColors> {
     Color? shadow,
     Color? quiet,
     Color? rule,
+    Color? highlight,
   }) =>
       HomlColors(
         ink: ink ?? this.ink,
@@ -85,6 +138,7 @@ class HomlColors extends ThemeExtension<HomlColors> {
         shadow: shadow ?? this.shadow,
         quiet: quiet ?? this.quiet,
         rule: rule ?? this.rule,
+        highlight: highlight ?? this.highlight,
       );
 
   @override
@@ -99,6 +153,7 @@ class HomlColors extends ThemeExtension<HomlColors> {
       shadow: Color.lerp(shadow, other.shadow, t)!,
       quiet: Color.lerp(quiet, other.quiet, t)!,
       rule: Color.lerp(rule, other.rule, t)!,
+      highlight: Color.lerp(highlight, other.highlight, t)!,
     );
   }
 }
@@ -113,12 +168,13 @@ extension HomlColorsOf on BuildContext {
 /// Global theme of the app: Encode Sans, plain surfaces, monochrome ink
 /// controls (focus, selection); the gold #D3A934 stays confined to the logo,
 /// small accents and the main action buttons (pastel in the app, full on the
-/// entrance screens). [brightness] picks the light or the dark
-/// colors ([HomlColors]); everything else is the same.
-ThemeData homlTheme({Brightness brightness = Brightness.light}) {
+/// entrance screens). [brightness] and [colorTheme] pick the colors
+/// ([HomlColors.of]); everything else is the same.
+ThemeData homlTheme(
+    {Brightness brightness = Brightness.light,
+    ColorTheme colorTheme = ColorTheme.plain}) {
   const fontFamily = 'Encode Sans';
-  final colors =
-      brightness == Brightness.dark ? HomlColors.dark : HomlColors.light;
+  final colors = HomlColors.of(brightness, colorTheme);
   final ink = colors.ink;
 
   final colorScheme = ColorScheme.fromSeed(

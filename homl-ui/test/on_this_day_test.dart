@@ -5,6 +5,7 @@ import 'package:homl/data/models/event.dart';
 import 'package:homl/data/models/tag.dart';
 import 'package:homl/helpers/localizations.dart';
 import 'package:homl/helpers/on_this_day.dart';
+import 'package:homl/helpers/theme.dart';
 import 'package:homl/l10n/app_localizations.dart';
 import 'package:homl/pages/list/view/on_this_day_strip.dart';
 
@@ -108,8 +109,10 @@ void main() {
 
     Future<void> pumpStrip(WidgetTester tester, List<Memory> memories,
         {Locale locale = const Locale('en'),
-        void Function(Event)? onTap}) async {
+        void Function(Event)? onTap,
+        ThemeData? theme}) async {
       await tester.pumpWidget(MaterialApp(
+        theme: theme,
         locale: locale,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -158,6 +161,25 @@ void main() {
       expect(find.text('10 years ago'), findsOneWidget);
       expect(find.text('Event 2'), findsOneWidget);
       expect(dots(tester), [false, true]);
+    });
+
+    testWidgets('the panel takes the highlight of the colors in play',
+        (tester) async {
+      Color? panelColor() {
+        final panel = tester.widget<Container>(find
+            .ancestor(
+                of: find.text('On this day'), matching: find.byType(Container))
+            .last);
+        return (panel.decoration as BoxDecoration?)?.color;
+      }
+
+      await pumpStrip(tester, [Memory(eventOn(1, DateTime(2025, 10, 17)), 1)],
+          theme: homlTheme());
+      expect(panelColor(), HomlColors.light.highlight);
+
+      await pumpStrip(tester, [Memory(eventOn(1, DateTime(2025, 10, 17)), 1)],
+          theme: homlTheme(colorTheme: ColorTheme.ivory));
+      expect(panelColor(), HomlColors.ivoryLight.highlight);
     });
 
     testWidgets('a single memory has no dots', (tester) async {

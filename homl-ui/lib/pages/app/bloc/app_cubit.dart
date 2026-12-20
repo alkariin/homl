@@ -10,6 +10,7 @@ import 'package:homl/data/repositories/settings.repository.dart';
 import 'package:homl/helpers/app_message.dart';
 import 'package:homl/helpers/language.dart';
 import 'package:homl/helpers/local_storage_manager.dart';
+import 'package:homl/helpers/theme.dart';
 
 part 'app_state.dart';
 
@@ -18,8 +19,12 @@ class AppCubit extends Cubit<AppState> {
   late StreamSubscription<Settings> _settingsSubscription;
 
   AppCubit(Language defaultLanguage, this.settingsRepository,
-      {ThemeMode themeMode = ThemeMode.system})
-      : super(AppState(locale: defaultLanguage, themeMode: themeMode)) {
+      {ThemeMode themeMode = ThemeMode.system,
+      ColorTheme colorTheme = ColorTheme.plain})
+      : super(AppState(
+            locale: defaultLanguage,
+            themeMode: themeMode,
+            colorTheme: colorTheme)) {
     _settingsSubscription =
         settingsRepository.settingsStream.listen((settings) {
       log('Settings received from stream', name: 'AppCubit');
@@ -60,6 +65,30 @@ class AppCubit extends Cubit<AppState> {
           LocalStorageKey.themeMode, themeMode.name);
     } catch (error) {
       log('Failed to save the theme mode', name: 'AppCubit', error: error);
+    }
+  }
+
+  /// The colors saved on this device; [ColorTheme.plain] when none was
+  /// picked yet. Read before the first frame, like [loadThemeMode].
+  static Future<ColorTheme> loadColorTheme() async {
+    try {
+      final saved =
+          await LocalStorageManager.getValue(LocalStorageKey.colorTheme);
+      return ColorTheme.values.asNameMap()[saved] ?? ColorTheme.plain;
+    } catch (error) {
+      log('Failed to read the color theme', name: 'AppCubit', error: error);
+      return ColorTheme.plain;
+    }
+  }
+
+  /// Switches the colors at once and saves them on this device.
+  Future<void> updateColorTheme(ColorTheme colorTheme) async {
+    emit(state.copyWith(colorTheme: colorTheme));
+    try {
+      await LocalStorageManager.setValue(
+          LocalStorageKey.colorTheme, colorTheme.name);
+    } catch (error) {
+      log('Failed to save the color theme', name: 'AppCubit', error: error);
     }
   }
 

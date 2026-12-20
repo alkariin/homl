@@ -73,6 +73,38 @@ void main() {
 
       expect(await AppCubit.loadThemeMode(), ThemeMode.system);
     });
+
+    test('the colors are plain until ivory is picked, then kept', () async {
+      expect(await AppCubit.loadColorTheme(), ColorTheme.plain);
+      final cubit = AppCubit(Language.en, settingsRepository);
+      expect(cubit.state.colorTheme, ColorTheme.plain);
+
+      await cubit.updateColorTheme(ColorTheme.ivory);
+
+      expect(cubit.state.colorTheme, ColorTheme.ivory);
+      expect(storage[LocalStorageKey.colorTheme.name], 'ivory');
+      expect(await AppCubit.loadColorTheme(), ColorTheme.ivory);
+      await cubit.close();
+    });
+
+    test('colors it does not know are plain', () async {
+      storage[LocalStorageKey.colorTheme.name] = 'sepia';
+
+      expect(await AppCubit.loadColorTheme(), ColorTheme.plain);
+    });
+  });
+
+  group('the appearance label', () {
+    final l10n = lookupAppLocalizations(const Locale('fr'));
+
+    test('the mode alone with the plain colors', () {
+      expect(appearanceLabel(l10n, ThemeMode.dark, ColorTheme.plain), 'Sombre');
+    });
+
+    test('the mode and the colors otherwise', () {
+      expect(appearanceLabel(l10n, ThemeMode.light, ColorTheme.ivory),
+          'Clair · Ivoire');
+    });
   });
 
   group('the appearance dialog', () {
@@ -84,8 +116,9 @@ void main() {
         // Wired like the app: the cubit's mode picks the theme.
         child: BlocBuilder<AppCubit, AppState>(
           builder: (context, state) => MaterialApp(
-            theme: homlTheme(),
-            darkTheme: homlTheme(brightness: Brightness.dark),
+            theme: homlTheme(colorTheme: state.colorTheme),
+            darkTheme: homlTheme(
+                brightness: Brightness.dark, colorTheme: state.colorTheme),
             themeMode: state.themeMode,
             locale: locale,
             localizationsDelegates: appLocalizationsDelegates,
@@ -117,12 +150,34 @@ void main() {
       await openDialog(tester);
 
       expect(find.text('Select appearance'), findsOneWidget);
+      expect(find.text('Mode'), findsOneWidget);
+      expect(find.text('Theme'), findsOneWidget);
+      // One choice checked in each group: the mode and the colors.
+      for (final label in ['Light', 'Plain']) {
+        expect(
+            find.descendant(
+                of: find.widgetWithText(ListTile, label),
+                matching: find.byIcon(Icons.radio_button_checked)),
+            findsOneWidget,
+            reason: label);
+      }
+      expect(find.byIcon(Icons.radio_button_checked), findsNWidgets(2));
+    });
+
+    testWidgets('turns the app ivory on the spot and saves the choice',
+        (tester) async {
+      await openDialog(tester);
+
+      await tester.tap(find.text('Ivory'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Select appearance'), findsNothing);
+      expect(cubit.state.colorTheme, ColorTheme.ivory);
+      // The mode is left as it was.
+      expect(cubit.state.themeMode, ThemeMode.light);
       expect(
-          find.descendant(
-              of: find.widgetWithText(ListTile, 'Light'),
-              matching: find.byIcon(Icons.radio_button_checked)),
-          findsOneWidget);
-      expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+          tester.element(find.text('open')).homl, same(HomlColors.ivoryLight));
+      expect(storage[LocalStorageKey.colorTheme.name], 'ivory');
     });
 
     testWidgets('turns the app dark on the spot and saves the choice',
@@ -146,6 +201,9 @@ void main() {
       expect(find.text('Comme le système'), findsOneWidget);
       expect(find.text('Clair'), findsOneWidget);
       expect(find.text('Sombre'), findsOneWidget);
+      expect(find.text('Thème'), findsOneWidget);
+      expect(find.text('Uni'), findsOneWidget);
+      expect(find.text('Ivoire'), findsOneWidget);
     });
   });
 }

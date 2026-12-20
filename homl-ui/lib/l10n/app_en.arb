@@ -128,6 +128,22 @@
   "settings_themeSystem": "System default",
   "settings_themeLight": "Light",
   "settings_themeDark": "Dark",
+  "settings_themeMode": "Mode",
+  "@settings_themeMode": {
+    "description": "Heading of the light/dark choices in the appearance dialog"
+  },
+  "settings_colorTheme": "Theme",
+  "@settings_colorTheme": {
+    "description": "Heading of the plain/ivory choices in the appearance dialog"
+  },
+  "settings_colorThemePlain": "Plain",
+  "@settings_colorThemePlain": {
+    "description": "The default colors: neutral greys"
+  },
+  "settings_colorThemeIvory": "Ivory",
+  "@settings_colorThemeIvory": {
+    "description": "Warm off-white colors (warm charcoal in the dark)"
+  },
   "settings_about": "About",
   "settings_versionApp": "App {version}",
   "@settings_versionApp": {
