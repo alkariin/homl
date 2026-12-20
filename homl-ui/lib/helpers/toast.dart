@@ -17,14 +17,18 @@ const Duration _errorDuration = Duration(seconds: 5);
 ///   toasts used to play one after another, so a listener firing on every
 ///   keystroke (a failed login, then each character retyped) left a trail of
 ///   toasts still running long after the screen that produced them.
+///
+/// An [action] (an "Undo") sits at the end of the toast and keeps it up a
+/// little longer, the time to reach for it.
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showToast(
   BuildContext context,
   String message, {
   bool isError = false,
   Duration? duration,
+  SnackBarAction? action,
 }) =>
     showToastWith(ScaffoldMessenger.of(context), message,
-        isError: isError, duration: duration);
+        isError: isError, duration: duration, action: action);
 
 /// [showToast] against an already resolved messenger, for the flows that leave
 /// the screen before confirming it (an edit pops back to the list, and its
@@ -34,10 +38,17 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showToastWith(
   String message, {
   bool isError = false,
   Duration? duration,
+  SnackBarAction? action,
 }) {
   messenger.clearSnackBars();
   return messenger.showSnackBar(SnackBar(
-    duration: duration ?? (isError ? _errorDuration : _infoDuration),
+    duration: duration ??
+        (isError || action != null ? _errorDuration : _infoDuration),
+    action: action,
+    // With an action, a SnackBar stays up until dismissed by default: the
+    // toast still goes away on its own (or on a tap), the undo is a chance,
+    // not a question.
+    persist: false,
     backgroundColor: isError ? Colors.redAccent : null,
     // No padding on the SnackBar, all of it inside the gesture detector: the
     // padding ring has to react to taps too, otherwise the edges of the toast

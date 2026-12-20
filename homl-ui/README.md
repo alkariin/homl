@@ -263,7 +263,10 @@ floating snackbar (on the card color) it owns three behaviours:
   then every keystroke of the corrected password) left a trail of toasts
   still running long after the screen that produced them;
 - **durations**: 3s for confirmations, 5s for errors, `isError: true` for the
-  red ones (auth failures only — everything else wears the card color).
+  red ones (auth failures only — everything else wears the card color);
+- **an action** (`action:`, a `SnackBarAction`) for an "Undo": the toast then
+  stays 5s, and still goes away on its own (`persist: false` — Flutter keeps
+  a SnackBar with an action up until dismissed otherwise).
 
 Toasts are cleared when the user goes elsewhere, because the messenger lives
 on the `MaterialApp`, above the navigator, and a toast otherwise outlives its
@@ -658,7 +661,12 @@ a month never splits); `lib/pages/list/view/event_feed.dart` draws them with
   `dateCategoryIds(...)` (`lib/helpers/categories.dart`, shared with the edit
   page).
 - A change made offline wears a small clock in the corner of its card; a tap
-  on the card opens the detail sheet.
+  on the card opens the detail sheet (`event_detail_sheet.dart`): the full
+  dates, every regular tag, the whole description, edit and delete. An open
+  period adds **End today** and **Other date…** under its dates: the sheet
+  closes and the period ends on that day, with the same "Undo" toast as the
+  Ongoing panel; the picker offers the days from the start on. A period that
+  starts later only gets "Other date…".
 - **Folding a month**: a tap on its heading hides its events and turns the
   chevron at the end of the heading sideways; the heading and its count
   stay, and a second tap brings the events back. The folded months
@@ -685,13 +693,35 @@ a month never splits); `lib/pages/list/view/event_feed.dart` draws them with
 The previous grid of square `EventCard`s is gone; the "On this day" panel
 above the list has its own layout (below).
 
-## Search tab: "On this day" & "Last time"
+## Search tab: "Ongoing", "On this day" & "Last time"
 
-Two headers above the list, scrolling with it (`ListPage` is a
-`CustomScrollView`: the header slivers, then the list). Both are worked out
+Headers above the list, scrolling with it (`ListPage` is a
+`CustomScrollView`: the header slivers, then the list). They are worked out
 by `ListPage` at render time from the events already in memory — nothing is
 stored or asked of the server, so they work offline and for an E2EE account
 alike, and are never a day behind.
+
+- **Ongoing** (`lib/helpers/ongoing.dart`,
+  `lib/pages/list/view/ongoing_panel.dart`), first, on the whole list only
+  (no term, no range) and in the list view: the open periods that have
+  started (one starting later is not going on yet), the most recently started
+  first — the likeliest to end soon, where a period of years would otherwise
+  always lead. A row each, on the card color: a dot in the color of its
+  first real tag (as on the rail), what it is (its tags, or the first line
+  of its description, as on the timeline), "for 22 days · Nov 28, 2026"
+  ("Started today" on its first day), and an **End** button. The first three
+  show; the others unfold under "2 more". No open period, no panel.
+
+  **End** closes the period today in one gesture, where the edit form took
+  six (open, pen, "Period", pick, save): `HomeCubit.endEvent` rewrites the
+  period through `setPeriod` — same start, description and regular tags; the
+  date tags follow the period (the server rebuilds them, or this device under
+  E2EE through `periodDateTagIds`, shared with the form). Ended on its start
+  day, the event becomes a single day. A toast says "Ended today" with an
+  **Undo** that opens the period again (`endEventWithUndo`,
+  `lib/pages/list/view/end_event.dart`), or that the change waits on this
+  device. A tap on a row opens the detail sheet, which can also end it on
+  another day.
 
 - **On this day** (`lib/helpers/on_this_day.dart`,
   `lib/pages/list/view/on_this_day_strip.dart`), on the whole list only (no

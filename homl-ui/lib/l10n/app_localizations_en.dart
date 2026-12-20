@@ -364,6 +364,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get global_close => 'Close';
 
   @override
+  String get global_undo => 'Undo';
+
+  @override
   String get global_update => 'Update';
 
   @override
@@ -604,6 +607,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get list_onThisDay => 'On this day';
 
   @override
+  String get list_ongoingEnd => 'End';
+
+  @override
+  String get list_ongoingStartedToday => 'Started today';
+
+  @override
+  String list_ongoingMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more',
+      one: '1 more',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get list_ongoingLess => 'Show less';
+
+  @override
   String get list_lastTime => 'Last time:';
 
   @override
@@ -633,6 +656,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get event_ongoing => 'Ongoing';
+
+  @override
+  String get event_endToday => 'End today';
+
+  @override
+  String get event_endOtherDay => 'Other date…';
+
+  @override
+  String get event_endedToday => 'Ended today';
+
+  @override
+  String event_endedOn(String date) {
+    return 'Ended on $date';
+  }
 
   @override
   String event_durationDays(int count) {

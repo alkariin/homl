@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:mocktail/mocktail.dart';
 
 import 'package:homl/components/tag.dart' as components;
 import 'package:homl/data/models/category.dart';
 import 'package:homl/data/models/event.dart';
 import 'package:homl/data/models/tag.dart';
+import 'package:homl/data/sync/offline_writes.dart';
 import 'package:homl/helpers/event_search.dart';
 import 'package:homl/helpers/localizations.dart';
 import 'package:homl/l10n/app_localizations.dart';
@@ -20,6 +22,7 @@ import 'package:homl/pages/list/view/event_feed.dart';
 import 'package:homl/pages/list/view/activity_calendar.dart';
 import 'package:homl/pages/list/view/last_time_summary.dart';
 import 'package:homl/pages/list/view/on_this_day_strip.dart';
+import 'package:homl/pages/list/view/ongoing_panel.dart';
 import 'package:homl/pages/list/view/period_timeline.dart';
 
 class MockHomeCubit extends MockCubit<HomeState> implements HomeCubit {}
@@ -51,6 +54,11 @@ void main() {
 
   late MockHomeCubit homeCubit;
   late ListCubit listCubit;
+
+  setUpAll(() {
+    registerFallbackValue(eventOn(0, DateTime(2000), const []));
+    registerFallbackValue(DateTime(2000));
+  });
 
   Future<void> pumpPage(WidgetTester tester, List<Event> events,
       {List<Category>? withCategories}) async {
@@ -120,6 +128,119 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Event 1'), findsOneWidget);
+  });
+
+  group('the Ongoing panel', () {
+    Event openSince(int id, DateTime date, List<Tag> tags) => Event(
+        id: id,
+        description: 'Event $id',
+        date: date,
+        isOngoing: true,
+        tags: tags);
+
+    final today = DateTime(now.year, now.month, now.day);
+    final week = today.subtract(const Duration(days: 7));
+
+    testWidgets('opens the whole list with what goes on, each with an End',
+        (tester) async {
+      await pumpPage(tester, [
+        openSince(1, week, [dentist]),
+        eventOn(2, DateTime(2001, 1, 1), [cinema]),
+        openSince(3, DateTime(now.year + 1, 1, 1), [cinema]),
+      ], withCategories: [
+        // A Dates category of its own: without one, the first category is
+        // taken for it (the legacy rule) and Dentist would read as a date.
+        Category(
+            id: 1,
+            category: 'Dates',
+            color: '#ffff60',
+            isLocked: true,
+            kind: CategoryKind.date,
+            tags: const []),
+        ...categories,
+      ]);
+
+      expect(find.byType(OngoingPanel), findsOneWidget);
+      final panel = find.byType(OngoingPanel);
+      // Called by its tags, with the time gone by; the period starting next
+      // year is not going on yet.
+      expect(find.descendant(of: panel, matching: find.text('Dentist')),
+          findsOneWidget);
+      expect(
+          find.descendant(
+              of: panel, matching: find.textContaining('for 7 days · ')),
+          findsOneWidget);
+      expect(find.descendant(of: panel, matching: find.text('End')),
+          findsOneWidget);
+    });
+
+    testWidgets('End closes the event today and offers to take it back',
+        (tester) async {
+      final event = openSince(1, week, [dentist]);
+      await pumpPage(tester, [event]);
+      when(() => homeCubit.endEvent(any(), any()))
+          .thenAnswer((_) async => WriteOutcome.sent);
+      when(() => homeCubit.setPeriod(any(),
+              endDate: any(named: 'endDate'),
+              isOngoing: any(named: 'isOngoing')))
+          .thenAnswer((_) async => WriteOutcome.sent);
+
+      await tester.tap(find.text('End'));
+      await tester.pumpAndSettle();
+
+      final ended = verify(() => homeCubit.endEvent(event, captureAny()))
+          .captured
+          .single as DateTime;
+      expect(DateTime(ended.year, ended.month, ended.day), today);
+      expect(find.text('Ended today'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      verify(() => homeCubit.setPeriod(event, isOngoing: true)).called(1);
+    });
+
+    testWidgets('past three rows, the others unfold on demand', (tester) async {
+      await pumpPage(tester, [
+        for (var id = 1; id <= 5; id++)
+          openSince(id, week.subtract(Duration(days: id)), [dentist]),
+      ]);
+      final ends = find.descendant(
+          of: find.byType(OngoingPanel), matching: find.text('End'));
+
+      expect(ends, findsNWidgets(3));
+      expect(
+          find.descendant(
+              of: find.byType(OngoingPanel), matching: find.text('5')),
+          findsOneWidget);
+
+      await tester.tap(find.text('2 more'));
+      await tester.pumpAndSettle();
+      expect(ends, findsNWidgets(5));
+
+      await tester.tap(find.text('Show less'));
+      await tester.pumpAndSettle();
+      expect(ends, findsNWidgets(3));
+    });
+
+    testWidgets('a search leaves it out', (tester) async {
+      await pumpPage(tester, [
+        openSince(1, week, [dentist])
+      ]);
+
+      listCubit.addTypedTerm('dentist');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OngoingPanel), findsNothing);
+    });
+
+    testWidgets('nothing going on, no panel', (tester) async {
+      await pumpPage(tester, [
+        eventOn(2, DateTime(2001, 1, 1), [dentist])
+      ]);
+
+      expect(find.byType(OngoingPanel), findsNothing);
+    });
   });
 
   testWidgets('no strip without a memory', (tester) async {

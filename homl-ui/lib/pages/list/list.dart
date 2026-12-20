@@ -16,6 +16,7 @@ import 'package:homl/helpers/event_feed.dart';
 import 'package:homl/helpers/event_search.dart';
 import 'package:homl/helpers/last_time.dart';
 import 'package:homl/helpers/on_this_day.dart';
+import 'package:homl/helpers/ongoing.dart';
 import 'package:homl/helpers/tag_groups.dart';
 import 'package:homl/helpers/timeline.dart';
 import 'package:homl/pages/categories/view/category_management.dart';
@@ -27,6 +28,7 @@ import 'package:homl/pages/list/view/event_feed.dart';
 import 'package:homl/pages/list/view/feed_scroll_view.dart';
 import 'package:homl/pages/list/view/last_time_summary.dart';
 import 'package:homl/pages/list/view/on_this_day_strip.dart';
+import 'package:homl/pages/list/view/ongoing_panel.dart';
 import 'package:homl/pages/list/view/period_timeline.dart';
 
 class ListPage extends StatelessWidget {
@@ -140,6 +142,10 @@ class ListPage extends StatelessWidget {
         final memories = listState.isSearching || listState.timeline
             ? const <Memory>[]
             : eventsOnThisDay(homeState.events, today);
+        // So does the "Ongoing" panel, above it: what goes on now first.
+        final ongoing = listState.isSearching || listState.timeline
+            ? const <Event>[]
+            : ongoingEvents(homeState.events, today);
         final lastTime =
             listState.isSearching ? lastTimeOf(listState.events, today) : null;
         final feed =
@@ -164,6 +170,19 @@ class ListPage extends StatelessWidget {
 
         // Above the list, scrolling with it.
         final headers = <Widget>[
+          if (ongoing.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 22),
+                child: OngoingPanel(
+                  events: ongoing,
+                  label: timelineLabel,
+                  color: timelineColor,
+                  onTap: (event) => showEventDetailSheet(context, event: event),
+                  today: today,
+                ),
+              ),
+            ),
           if (memories.isNotEmpty)
             SliverToBoxAdapter(
               child: Padding(

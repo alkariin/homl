@@ -20,6 +20,8 @@ import 'package:homl/helpers/app_message.dart';
 import 'package:homl/helpers/categories.dart';
 import 'package:homl/helpers/colors.dart';
 import 'package:homl/helpers/date_tags.dart';
+import 'package:homl/helpers/e2ee.dart';
+import 'package:homl/helpers/event_period.dart' show dayOf;
 import 'package:homl/helpers/event_search.dart' show normalizeTagName;
 import 'package:homl/helpers/local_usage.dart';
 import 'package:homl/helpers/server_reachability.dart';
@@ -242,6 +244,48 @@ class HomeCubit extends Cubit<HomeState> {
       }
     } catch (_) {
       emit(state.copyWith(modal: AppMessage.requestFailed));
+    }
+  }
+
+  /// Ends the open period of [event] on [end] (a day, inclusive), in one
+  /// gesture instead of the edit form; ended on its start day, it becomes a
+  /// single day. Returns how the change went out (sent, or queued on this
+  /// device), null when it failed (an error modal says so). The undo puts
+  /// the period back with [setPeriod].
+  Future<WriteOutcome?> endEvent(Event event, DateTime end) =>
+      setPeriod(event, endDate: dayOf(end) == dayOf(event.date) ? null : end);
+
+  /// Rewrites the period of [event] — [endDate] for a closed one,
+  /// [isOngoing] for an open one, neither for a single day — keeping its
+  /// start, description and tags. The date tags follow the period: the
+  /// server rebuilds them, or this device under E2EE. Same returns as
+  /// [endEvent].
+  Future<WriteOutcome?> setPeriod(Event event,
+      {DateTime? endDate, bool isOngoing = false}) async {
+    // Only the regular tags: the date tags are the period's, not the event's.
+    final dateIds = dateCategoryIds(state.categories);
+    final tagsId = [
+      for (final tag in event.tags)
+        if (!dateIds
+            .contains(state.allTagsMap[tag.tag]?.idCategory ?? tag.idCategory))
+          tag.id,
+    ];
+    try {
+      if (E2ee().enabled) {
+        tagsId.addAll(await periodDateTagIds(tagsRepository, state.categories,
+            date: event.date, endDate: endDate, isOngoing: isOngoing));
+      }
+      // The repository change stream refreshes the shared events.
+      return await eventsRepository.updateEvent(
+          id: event.id,
+          description: event.description,
+          date: event.date,
+          endDate: endDate,
+          isOngoing: isOngoing,
+          tagsId: tagsId);
+    } catch (_) {
+      if (!isClosed) emit(state.copyWith(modal: AppMessage.requestFailed));
+      return null;
     }
   }
 
