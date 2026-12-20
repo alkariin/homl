@@ -4,20 +4,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:homl/helpers/theme.dart';
 import 'package:homl/l10n/app_localizations.dart';
-import 'package:homl/data/models/event.dart';
 import 'package:homl/data/repositories/categories.repository.dart';
 import 'package:homl/data/repositories/events.repository.dart';
 
 import 'package:homl/components/app_bar_mark.dart';
 import 'package:homl/components/update_notice.dart';
 import 'package:homl/components/pending_changes.dart';
-import 'package:homl/components/sky_background.dart';
 import 'package:homl/data/repositories/settings.repository.dart';
 import 'package:homl/data/repositories/tags.repository.dart';
 import 'package:homl/data/sync/outbox.dart';
 import 'package:homl/helpers/app_message.dart';
 import 'package:homl/helpers/server_reachability.dart';
-import 'package:homl/helpers/sky.dart';
 import 'package:homl/helpers/toast.dart';
 import 'package:homl/pages/categories/categories.dart';
 import 'package:homl/pages/home/bloc/home_cubit.dart';
@@ -252,61 +249,40 @@ class _HomeViewState extends State<HomeView>
             const SizedBox(width: 16)
           ],
         ),
-        body: Stack(
+        body: PageView(
+          controller: _pageController,
           children: [
-            // One sky for the three tabs, wider than the screen and slid
-            // sideways with the PageView: swiping to a tab reveals the
-            // matching slice of it, the tabs a continuation of one another.
-            // The sky is the AnimatedBuilder's child: built when the events
-            // change, only moved on every frame of a swipe.
-            AnimatedBuilder(
-              animation: _pageController,
-              child: const _HomeSky(),
-              builder: (context, sky) {
-                final page = _pageController.hasClients &&
-                        _pageController.position.haveDimensions
-                    ? _pageController.page ?? _currentIndex.toDouble()
-                    : _currentIndex.toDouble();
-                return _ParallaxBackground(
-                    page: page, pageCount: 3, child: sky!);
-              },
-            ),
-            PageView(
-              controller: _pageController,
-              children: [
-                const CategoriesPage(),
-                ListPage(typedTag: _typedTag),
-                // A created event brings the user back to the list.
-                InsertView(
-                  typedTag: _typedTag,
-                  onCreated: () {
-                    _ownPageChange = true;
-                    _pageController.animateToPage(1,
-                        duration: const Duration(milliseconds: 400),
-                        curve: Curves.ease);
-                  },
-                ),
-              ],
-              onPageChanged: (index) {
-                // A change we did not trigger ourselves is a user swipe: the
-                // toast of the tab he is leaving does not belong to the new
-                // one. Our own moves keep it (the "event created"
-                // confirmation rides along to the list).
-                if (_ownPageChange) {
-                  _ownPageChange = false;
-                } else {
-                  dismissToasts(context);
-                }
-                // The field of the tab being left keeps its text; its
-                // suggestion is not what the mark must show here.
-                _typedTag.value = null;
-                setState(() {
-                  if (index != _currentIndex) _userNavigated = true;
-                  _currentIndex = index;
-                });
+            const CategoriesPage(),
+            ListPage(typedTag: _typedTag),
+            // A created event brings the user back to the list.
+            InsertView(
+              typedTag: _typedTag,
+              onCreated: () {
+                _ownPageChange = true;
+                _pageController.animateToPage(1,
+                    duration: const Duration(milliseconds: 400),
+                    curve: Curves.ease);
               },
             ),
           ],
+          onPageChanged: (index) {
+            // A change we did not trigger ourselves is a user swipe: the
+            // toast of the tab he is leaving does not belong to the new
+            // one. Our own moves keep it (the "event created"
+            // confirmation rides along to the list).
+            if (_ownPageChange) {
+              _ownPageChange = false;
+            } else {
+              dismissToasts(context);
+            }
+            // The field of the tab being left keeps its text; its
+            // suggestion is not what the mark must show here.
+            _typedTag.value = null;
+            setState(() {
+              if (index != _currentIndex) _userNavigated = true;
+              _currentIndex = index;
+            });
+          },
         ),
         bottomNavigationBar: Container(
           decoration: BoxDecoration(
@@ -348,63 +324,6 @@ class _HomeViewState extends State<HomeView>
           ),
         ),
         drawer: const HomeDrawer(),
-      ),
-    );
-  }
-}
-
-/// Renders [child], the shared background, wider than the screen and slides
-/// it with the PageView position: the leftmost tab shows its left slice, the
-/// rightmost tab its right slice.
-class _ParallaxBackground extends StatelessWidget {
-  /// Extra width of the artwork relative to the screen.
-  static const _overflow = 0.4;
-
-  final double page;
-  final int pageCount;
-  final Widget child;
-
-  const _ParallaxBackground(
-      {required this.page, required this.pageCount, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final w = constraints.maxWidth;
-      final extra = w * _overflow;
-      final progress = (page / (pageCount - 1)).clamp(0.0, 1.0);
-      return ClipRect(
-        child: OverflowBox(
-          alignment: Alignment.centerLeft,
-          minWidth: 0,
-          maxWidth: w + extra,
-          child: Transform.translate(
-            offset: Offset(-extra * progress, 0),
-            child: SizedBox(
-              width: w + extra,
-              height: constraints.maxHeight,
-              child: child,
-            ),
-          ),
-        ),
-      );
-    });
-  }
-}
-
-/// The sky of the user's events behind the tabs (see SkyBackground). Rebuilt
-/// when the events change — a new one adds its star — and in its own layer,
-/// so neither a swipe nor a scroll repaints it.
-class _HomeSky extends StatelessWidget {
-  const _HomeSky();
-
-  @override
-  Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: BlocSelector<HomeCubit, HomeState, List<Event>>(
-        selector: (state) => state.events,
-        builder: (context, events) =>
-            SkyBackground(sky: buildSky(events, DateTime.now())),
       ),
     );
   }

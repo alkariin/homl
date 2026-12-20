@@ -160,8 +160,7 @@ class ListPage extends StatelessWidget {
         }
         final range = listState.range;
 
-        // Transparent: the sky shared by the tabs (home page) shows through,
-        // except behind the days and the rail of the list (EventRow).
+        // Transparent: the home page's background shows through.
         return Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
