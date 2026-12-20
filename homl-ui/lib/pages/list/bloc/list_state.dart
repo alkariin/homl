@@ -18,12 +18,19 @@ class ListState extends Equatable {
   /// list of events (the app bar switch on the Search tab).
   final bool timeline;
 
+  /// The months folded in the list (a tap on their heading): their events
+  /// are hidden, the heading and its count stay. Each one is the first day
+  /// of its month. Kept through the searches and the view switches, for as
+  /// long as the home page lives.
+  final Set<DateTime> collapsed;
+
   const ListState(
       {required this.terms,
       this.range,
       required this.events,
       required this.loading,
-      this.timeline = false});
+      this.timeline = false,
+      this.collapsed = const {}});
 
   ListState.initial() : this(terms: [], events: [], loading: true);
 
@@ -39,5 +46,6 @@ class ListState extends Equatable {
       ];
 
   @override
-  List<Object?> get props => [terms, range, events, loading, timeline];
+  List<Object?> get props =>
+      [terms, range, events, loading, timeline, collapsed];
 }

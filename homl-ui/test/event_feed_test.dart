@@ -63,6 +63,23 @@ void main() {
     test('an empty list has no heading', () {
       expect(eventFeed(const []), isEmpty);
     });
+
+    test('a folded month keeps its heading and count, not its events', () {
+      final events = [
+        eventOn(DateTime(2026, 10, 25), id: 1),
+        eventOn(DateTime(2026, 10, 18), id: 2),
+        eventOn(DateTime(2026, 9, 28), id: 3),
+      ];
+
+      final feed = eventFeed(events, collapsed: {DateTime(2026, 10)});
+
+      String describe(FeedItem item) => switch (item) {
+            FeedMonth(:final month, :final count, :final collapsed) =>
+              '${month.month}:$count${collapsed ? '-' : '+'}',
+            FeedEvent(:final event) => '${event.id}',
+          };
+      expect(feed.map(describe), ['10:2-', '9:1+', '3']);
+    });
   });
 
   group('the list widgets', () {
@@ -96,6 +113,32 @@ void main() {
       await pump(tester, MonthHeader(month: DateTime(2026, 9), count: 1));
       expect(find.text('September 2026'), findsOneWidget);
       expect(find.text('1 event'), findsOneWidget);
+    });
+
+    testWidgets('a tap on a month heading folds it, the chevron says so',
+        (tester) async {
+      var taps = 0;
+      double turns() =>
+          tester.widget<AnimatedRotation>(find.byType(AnimatedRotation)).turns;
+
+      await pump(
+          tester,
+          MonthHeader(
+              month: DateTime(2026, 10), count: 5, onTap: () => taps++));
+      expect(turns(), 0);
+      await tester.tap(find.text('October 2026'));
+      expect(taps, 1);
+
+      await pump(
+          tester,
+          MonthHeader(
+              month: DateTime(2026, 10),
+              count: 5,
+              collapsed: true,
+              onTap: () => taps++));
+      expect(turns(), -0.25);
+      // Still counted while folded.
+      expect(find.text('5 events'), findsOneWidget);
     });
 
     testWidgets('a row shows the day, every tag but the date ones',
