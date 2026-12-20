@@ -3,12 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:homl/data/models/category.dart';
 import 'package:homl/data/models/event.dart';
-import 'package:homl/data/models/tag.dart';
 import 'package:homl/data/repositories/events.repository.dart';
 import 'package:homl/data/repositories/tags.repository.dart';
 import 'package:homl/data/sync/offline_writes.dart';
 import 'package:homl/helpers/app_message.dart';
-import 'package:homl/helpers/date_tags.dart';
 import 'package:homl/helpers/e2ee.dart';
 import 'package:homl/helpers/event_period.dart' show dayOf;
 import 'package:homl/helpers/event_search.dart' show normalizeTagName;
@@ -48,36 +46,6 @@ class InsertCubit extends Cubit<InsertState> {
       if (!category.isLocked) return category.id;
     }
     return null;
-  }
-
-  /// Builds the date tags of the event's period for E2EE users, mirroring the
-  /// backend buildDateTags: the English month name and the year of every
-  /// month it covers, plus Ongoing for an open period (see
-  /// [periodDateTagNames]). Existing tags of the date category are reused;
-  /// missing ones are created with the blacklist lifted (they ARE the
-  /// reserved names).
-  Future<List<int>> _buildDateTags(List<Category> categories) async {
-    final dateCategory = categories.cast<Category?>().firstWhere(
-        (category) => category?.kind == CategoryKind.date,
-        orElse: () => null);
-    if (dateCategory == null) return const [];
-
-    final names = periodDateTagNames(
-        date: state.date, endDate: state.endDate, isOngoing: state.isOngoing);
-
-    final ids = <int>[];
-    for (final name in names) {
-      final existing = dateCategory.tags.cast<Tag?>().firstWhere(
-          (tag) => tag?.tag.toLowerCase() == name.toLowerCase(),
-          orElse: () => null);
-      if (existing != null) {
-        ids.add(existing.id);
-      } else {
-        ids.add(await tagsRepository.createTag(name, dateCategory.id,
-            isDateTag: true));
-      }
-    }
-    return ids;
   }
 
   /// Case-insensitive lookup in the known tags.
@@ -169,7 +137,10 @@ class InsertCubit extends Cubit<InsertState> {
       // (encrypted) event, so the client builds them itself, mirroring the
       // backend's English names over the whole period.
       if (E2ee().enabled) {
-        tagsId.addAll(await _buildDateTags(categories));
+        tagsId.addAll(await periodDateTagIds(tagsRepository, categories,
+            date: state.date,
+            endDate: state.endDate,
+            isOngoing: state.isOngoing));
       }
 
       // The repository notifies its change stream, which refreshes the

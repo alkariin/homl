@@ -369,7 +369,7 @@ Every rule is a mirror of what month tags already do:
 - Reserved: `Ongoing` joins `BLACKLIST_TAGS` in `constants.json` (a list
   entry, unlike the year rule of §5.5) and the Dart blacklist mirror.
 - Created through the same bypass as the month tags: server-side in
-  `buildDateTagsForPeriod`, client-side in `InsertCubit._buildDateTags` with
+  `buildDateTagsForPeriod`, client-side in `periodDateTagIds` with
   `isDateTag: true` for E2EE accounts. `InsertState.fromEvent` already
   excludes date-category tags from the prefill, so it is never resubmitted as
   a regular tag.
@@ -522,6 +522,13 @@ search keys — and the place to see them is the filter suggestions, not the
 event.
 
 A single-day event keeps its current single line.
+
+**Ending an open period** (added later): the sheet of an open period offers
+"End today" and "Other date…", and the Search tab lists the open periods in
+an "Ongoing" panel with an "End" button each — one gesture, with an undo,
+instead of the form. It is an ordinary full-state update (same start, the
+regular tags, the new period); the date tags follow as on any edit. See the
+homl-ui README, Search tab.
 
 ### 7.3 Form — three explicit states
 
@@ -724,7 +731,8 @@ compilable and testable on its own before the next starts.
    passes them through; its round-trip test.
 2. Repository: both fields through `serializeDate` on create and update.
 3. Blacklist mirror and date tags: `isBlacklistedTag` gains `Ongoing` and the
-   four-digit rule; `InsertCubit._buildDateTags` expands over the period and
+   four-digit rule; `periodDateTagIds` (then `InsertCubit._buildDateTags`)
+   expands over the period and
    adds `Ongoing` (§5.1, §5.6), with the §5.4 vectors as set comparisons.
 4. Helper `lib/helpers/event_period.dart`: duration with the exclusive-end
    formula and its four edge cases (§7.1); `localizedTagName` gains

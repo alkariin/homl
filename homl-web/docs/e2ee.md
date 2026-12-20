@@ -228,7 +228,9 @@ atomic metadata commit; the endpoint itself does not change.
   [offline-sync.md](offline-sync.md).
 - **Date tags**: on event create/update, the client ensures the Month/Year
   tags exist (create with ciphertext + index if missing) and references their
-  ids — mirroring `buildDateTags` locally (`InsertCubit._buildDateTags`). The
+  ids — mirroring `buildDateTags` locally (`periodDateTagIds` in
+  `lib/data/repositories/tags.repository.dart`, shared by the event form and
+  the "End" of an open period). The
   names are the **English** month names of `lib/helpers/date_tags.dart`
   (`dateTagMonths`), never the device locale: they are keys shared with the
   backend, and both sides must derive the exact same tag. The app translates

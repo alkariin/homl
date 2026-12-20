@@ -159,6 +159,10 @@
   "global_save": "Save",
   "global_delete": "Delete",
   "global_close": "Close",
+  "global_undo": "Undo",
+  "@global_undo": {
+    "description": "Action of a toast that takes back what was just done."
+  },
   "global_update": "Update",
 
   "e2ee_cancel": "Cancel",
@@ -268,6 +272,27 @@
   "@list_onThisDay": {
     "description": "Title of the strip of events that started on today's date in earlier years."
   },
+  "list_ongoingEnd": "End",
+  "@list_ongoingEnd": {
+    "description": "Button of a row of the Ongoing panel: ends the event today."
+  },
+  "list_ongoingStartedToday": "Started today",
+  "@list_ongoingStartedToday": {
+    "description": "Under an ongoing event of the Ongoing panel that started today."
+  },
+  "list_ongoingMore": "{count, plural, =1{1 more} other{{count} more}}",
+  "@list_ongoingMore": {
+    "description": "Unfolds the Ongoing panel past its first rows.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "list_ongoingLess": "Show less",
+  "@list_ongoingLess": {
+    "description": "Folds the Ongoing panel back to its first rows."
+  },
   "list_lastTime": "Last time:",
   "@list_lastTime": {
     "description": "Before how long ago a search last happened, e.g. \"Last time: 14 months ago\"."
@@ -291,6 +316,27 @@
   },
 
   "event_ongoing": "Ongoing",
+  "event_endToday": "End today",
+  "@event_endToday": {
+    "description": "Detail sheet of an ongoing event: closes its period today."
+  },
+  "event_endOtherDay": "Other date…",
+  "@event_endOtherDay": {
+    "description": "Detail sheet of an ongoing event: picks the day its period ended."
+  },
+  "event_endedToday": "Ended today",
+  "@event_endedToday": {
+    "description": "Toast after ending an ongoing event today."
+  },
+  "event_endedOn": "Ended on {date}",
+  "@event_endedOn": {
+    "description": "Toast after ending an ongoing event on another day.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "event_durationDays": "{count, plural, =1{1 day} other{{count} days}}",
   "@event_durationDays": {
     "placeholders": {

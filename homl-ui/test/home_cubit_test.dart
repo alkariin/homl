@@ -523,6 +523,119 @@ void main() {
     await cubit.close();
   });
 
+  group('ending an open period', () {
+    final periodCategories = [
+      Category(
+          id: 1,
+          category: 'Dates',
+          color: '#ffff60',
+          isLocked: true,
+          kind: CategoryKind.date,
+          tags: [Tag(id: 10, tag: 'Ongoing', idCategory: 1)]),
+      Category(
+          id: 2,
+          category: 'Health',
+          color: '#f28b82',
+          isLocked: false,
+          tags: [Tag(id: 20, tag: 'Antibiotics', idCategory: 2)]),
+    ];
+    final open = Event(
+        id: 7,
+        description: 'Ten days',
+        date: DateTime.utc(2026, 12, 15),
+        isOngoing: true,
+        tags: [
+          Tag(id: 10, tag: 'Ongoing', idCategory: 1),
+          Tag(id: 20, tag: 'Antibiotics', idCategory: 2),
+        ]);
+
+    Future<HomeCubit> loaded() async {
+      when(() => eventsRepository.getCachedEvents())
+          .thenAnswer((_) async => [open]);
+      when(() => eventsRepository.getEvents()).thenAnswer((_) async => [open]);
+      when(() => categoriesRepository.getCachedCategories())
+          .thenAnswer((_) async => periodCategories);
+      when(() => categoriesRepository.getCategories())
+          .thenAnswer((_) async => periodCategories);
+      when(() => eventsRepository.updateEvent(
+              id: any(named: 'id'),
+              description: any(named: 'description'),
+              date: any(named: 'date'),
+              endDate: any(named: 'endDate'),
+              isOngoing: any(named: 'isOngoing'),
+              tagsId: any(named: 'tagsId')))
+          .thenAnswer((_) async => WriteOutcome.sent);
+      final cubit = buildCubit();
+      await expectLater(cubit.stream,
+          emitsThrough(predicate<HomeState>((s) => s.initialized)));
+      return cubit;
+    }
+
+    test('closes it on the day, keeping its start, text and own tags',
+        () async {
+      final cubit = await loaded();
+
+      final outcome = await cubit.endEvent(open, DateTime(2026, 12, 20));
+
+      expect(outcome, WriteOutcome.sent);
+      // The Ongoing date tag is the period's: the server rebuilds the date
+      // tags of the closed period.
+      verify(() => eventsRepository.updateEvent(
+          id: 7,
+          description: 'Ten days',
+          date: DateTime.utc(2026, 12, 15),
+          endDate: DateTime(2026, 12, 20),
+          isOngoing: false,
+          tagsId: [20])).called(1);
+      await cubit.close();
+    });
+
+    test('ended on its start day, it is a single day', () async {
+      final cubit = await loaded();
+
+      await cubit.endEvent(open, DateTime(2026, 12, 15, 18));
+
+      verify(() => eventsRepository.updateEvent(
+          id: 7,
+          description: 'Ten days',
+          date: DateTime.utc(2026, 12, 15),
+          endDate: null,
+          isOngoing: false,
+          tagsId: [20])).called(1);
+      await cubit.close();
+    });
+
+    test('the undo opens it again', () async {
+      final cubit = await loaded();
+
+      await cubit.setPeriod(open, isOngoing: true);
+
+      verify(() => eventsRepository.updateEvent(
+          id: 7,
+          description: 'Ten days',
+          date: DateTime.utc(2026, 12, 15),
+          endDate: null,
+          isOngoing: true,
+          tagsId: [20])).called(1);
+      await cubit.close();
+    });
+
+    test('a failure says so and returns nothing', () async {
+      final cubit = await loaded();
+      when(() => eventsRepository.updateEvent(
+          id: any(named: 'id'),
+          description: any(named: 'description'),
+          date: any(named: 'date'),
+          endDate: any(named: 'endDate'),
+          isOngoing: any(named: 'isOngoing'),
+          tagsId: any(named: 'tagsId'))).thenThrow(EventsRequestFailure());
+
+      expect(await cubit.endEvent(open, DateTime(2026, 12, 20)), isNull);
+      expect(cubit.state.modal, AppMessage.requestFailed);
+      await cubit.close();
+    });
+  });
+
   group('managing offline', () {
     // Persons (2): Alice (20) with her synonym Ally (21), Bob (22). Event 7
     // has Ally, event 8 Bob, event 9 Alice and Bob.

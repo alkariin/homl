@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:homl/data/models/category.dart';
@@ -187,6 +188,106 @@ void main() {
         find.descendant(
             of: find.byType(BottomSheet), matching: find.text('→ Ongoing')),
         findsOneWidget);
+  });
+
+  group('ending an open period from the sheet', () {
+    final today = DateTime.now();
+    final day = DateTime(today.year, today.month, today.day);
+
+    void stubUpdate() => when(() => eventsRepository.updateEvent(
+            id: any(named: 'id'),
+            description: any(named: 'description'),
+            date: any(named: 'date'),
+            endDate: any(named: 'endDate'),
+            isOngoing: any(named: 'isOngoing'),
+            tagsId: any(named: 'tagsId')))
+        .thenAnswer((_) async => WriteOutcome.sent);
+
+    Finder inSheet(Finder finder) =>
+        find.descendant(of: find.byType(BottomSheet), matching: finder);
+
+    testWidgets(
+        'End today closes the sheet and the period, and can take it back',
+        (tester) async {
+      stubUpdate();
+      await showEvent(eventWith(isOngoing: true));
+      await openSheet(tester);
+
+      await tester.tap(inSheet(find.text('End today')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsNothing);
+      // The start and the regular tag stay; the date tag is the period's.
+      final ended = verify(() => eventsRepository.updateEvent(
+          id: 1,
+          description: description,
+          date: DateTime(2026, 3, 15),
+          endDate: captureAny(named: 'endDate'),
+          isOngoing: false,
+          tagsId: [2])).captured.single as DateTime;
+      expect(DateTime(ended.year, ended.month, ended.day), day);
+      expect(find.text('Ended today'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      verify(() => eventsRepository.updateEvent(
+          id: 1,
+          description: description,
+          date: DateTime(2026, 3, 15),
+          endDate: null,
+          isOngoing: true,
+          tagsId: [2])).called(1);
+    });
+
+    testWidgets('Other date ends it on the day picked', (tester) async {
+      stubUpdate();
+      await showEvent(eventWith(isOngoing: true));
+      await openSheet(tester);
+
+      await tester.tap(inSheet(find.text('Other date…')));
+      await tester.pumpAndSettle();
+      // The picker opens on today's month; its 1st is after the start.
+      await tester.tap(find
+          .descendant(
+              of: find.byType(DatePickerDialog), matching: find.text('1'))
+          .first);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      final first = DateTime(day.year, day.month, 1);
+      final ended = verify(() => eventsRepository.updateEvent(
+          id: 1,
+          description: description,
+          date: DateTime(2026, 3, 15),
+          endDate: captureAny(named: 'endDate'),
+          isOngoing: false,
+          tagsId: [2])).captured.single as DateTime;
+      expect(DateTime(ended.year, ended.month, ended.day), first);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(
+          find.text(first == day
+              ? 'Ended today'
+              : 'Ended on ${DateFormat.yMMMMd('en').format(first)}'),
+          findsOneWidget);
+    });
+
+    testWidgets('a single day or a closed period has nothing to end',
+        (tester) async {
+      await openSheet(tester);
+
+      expect(find.text('End today'), findsNothing);
+      expect(find.text('Other date…'), findsNothing);
+    });
+
+    testWidgets('a period starting later can only end on a picked day',
+        (tester) async {
+      await showEvent(eventWith(date: DateTime(2100, 1, 1), isOngoing: true));
+      await openSheet(tester);
+
+      expect(find.text('End today'), findsNothing);
+      expect(inSheet(find.text('Other date…')), findsOneWidget);
+    });
   });
 
   testWidgets('the trash action asks for confirmation before deleting',

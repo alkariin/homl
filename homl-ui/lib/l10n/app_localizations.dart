@@ -730,6 +730,12 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get global_close;
 
+  /// Action of a toast that takes back what was just done.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get global_undo;
+
   /// No description provided for @global_update.
   ///
   /// In en, this message translates to:
@@ -1126,6 +1132,30 @@ abstract class AppLocalizations {
   /// **'On this day'**
   String get list_onThisDay;
 
+  /// Button of a row of the Ongoing panel: ends the event today.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get list_ongoingEnd;
+
+  /// Under an ongoing event of the Ongoing panel that started today.
+  ///
+  /// In en, this message translates to:
+  /// **'Started today'**
+  String get list_ongoingStartedToday;
+
+  /// Unfolds the Ongoing panel past its first rows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more} other{{count} more}}'**
+  String list_ongoingMore(int count);
+
+  /// Folds the Ongoing panel back to its first rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get list_ongoingLess;
+
   /// Before how long ago a search last happened, e.g. "Last time: 14 months ago".
   ///
   /// In en, this message translates to:
@@ -1155,6 +1185,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ongoing'**
   String get event_ongoing;
+
+  /// Detail sheet of an ongoing event: closes its period today.
+  ///
+  /// In en, this message translates to:
+  /// **'End today'**
+  String get event_endToday;
+
+  /// Detail sheet of an ongoing event: picks the day its period ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Other date…'**
+  String get event_endOtherDay;
+
+  /// Toast after ending an ongoing event today.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended today'**
+  String get event_endedToday;
+
+  /// Toast after ending an ongoing event on another day.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended on {date}'**
+  String event_endedOn(String date);
 
   /// No description provided for @event_durationDays.
   ///

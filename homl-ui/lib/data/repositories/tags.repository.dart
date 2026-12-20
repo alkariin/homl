@@ -1,4 +1,6 @@
 import 'package:dio/dio.dart';
+import 'package:homl/data/models/category.dart';
+import 'package:homl/data/models/tag.dart';
 import 'package:homl/data/models/usage.dart';
 import 'package:homl/data/repositories/api.dart';
 import 'package:homl/data/store/local_store.dart';
@@ -6,6 +8,7 @@ import 'package:homl/data/sync/offline_writes.dart';
 import 'package:homl/data/sync/outbox.dart';
 import 'package:homl/data/sync/projection.dart';
 import 'package:homl/data/sync/sync_engine.dart';
+import 'package:homl/helpers/date_tags.dart' show periodDateTagNames;
 import 'package:homl/helpers/e2ee.dart';
 import 'package:homl/helpers/event_search.dart' show normalizeTagName;
 
@@ -239,4 +242,37 @@ class TagsRepository {
       throw TagsRequestFailure();
     }
   }
+}
+
+/// The date tags of a period, for E2EE users: under E2EE the backend can no
+/// longer derive them from the (encrypted) event, so the client sends them,
+/// mirroring the backend buildDateTags — the English month name and the year
+/// of every month the period covers, plus Ongoing for an open one (see
+/// [periodDateTagNames]). Existing tags of the date category are reused;
+/// missing ones are created with the blacklist lifted (they ARE the reserved
+/// names). Shared by the event form and the "end an ongoing event" action.
+Future<List<int>> periodDateTagIds(
+    TagsRepository tagsRepository, List<Category> categories,
+    {required DateTime date, DateTime? endDate, bool isOngoing = false}) async {
+  final dateCategory = categories.cast<Category?>().firstWhere(
+      (category) => category?.kind == CategoryKind.date,
+      orElse: () => null);
+  if (dateCategory == null) return const [];
+
+  final names =
+      periodDateTagNames(date: date, endDate: endDate, isOngoing: isOngoing);
+
+  final ids = <int>[];
+  for (final name in names) {
+    final existing = dateCategory.tags.cast<Tag?>().firstWhere(
+        (tag) => tag?.tag.toLowerCase() == name.toLowerCase(),
+        orElse: () => null);
+    if (existing != null) {
+      ids.add(existing.id);
+    } else {
+      ids.add(await tagsRepository.createTag(name, dateCategory.id,
+          isDateTag: true));
+    }
+  }
+  return ids;
 }
