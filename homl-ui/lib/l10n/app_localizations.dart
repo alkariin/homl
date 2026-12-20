@@ -604,12 +604,6 @@ abstract class AppLocalizations {
   /// **'Back to login'**
   String get register_backToLogin;
 
-  /// No description provided for @settings.
-  ///
-  /// In en, this message translates to:
-  /// **'Settings'**
-  String get settings;
-
   /// No description provided for @settings_language.
   ///
   /// In en, this message translates to:

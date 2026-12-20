@@ -479,7 +479,7 @@ notify of that release, not install it in the background.
 - **Health**: `GET /healthz`, unauthenticated and unthrottled, is what the
   container healthcheck and any uptime monitor should poll. Its `version`
   field — also the first line the container logs at startup and what the app
-  shows under Settings → About — says which build is answering.
+  shows in its drawer, under About — says which build is answering.
 - **Logs**: `docker compose logs -f homlback`. Errors are logged with their
   cause; the HTTP response only ever carries a generic `INTERNAL`, so the log
   is the only place the real error appears.

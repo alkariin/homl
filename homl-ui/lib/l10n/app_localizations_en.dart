@@ -297,9 +297,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get register_backToLogin => 'Back to login';
 
   @override
-  String get settings => 'Settings';
-
-  @override
   String get settings_language => 'Language';
 
   @override

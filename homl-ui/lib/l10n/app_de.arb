@@ -98,7 +98,6 @@
   "register_closedInfo": "Dieser Server nimmt keine neuen Konten an. Wer ihn betreibt, kann die Registrierung öffnen.",
   "register_backToLogin": "Zurück zur Anmeldung",
 
-  "settings": "Einstellungen",
   "settings_language": "Sprache",
   "settings_selectLanguage": "Sprache auswählen",
   "settings_homeTab": "Startbildschirm",

@@ -3,7 +3,7 @@ import 'package:homl/helpers/theme.dart';
 
 /// White rounded card grouping settings rows (the drawer pages), hairline
 /// dividers between rows — same card language as the category/event cards,
-/// so Security and Settings look identical.
+/// so the Security and Terms & privacy pages look alike.
 class SettingsGroup extends StatelessWidget {
   final List<Widget> children;
 

@@ -306,8 +306,8 @@ web build on a desktop) is not affected.
 
 ## Light & dark themes
 
-**Settings → Appearance** picks *System default* (the default), *Light* or
-*Dark*. The choice applies at once and belongs to the device, not to the
+The drawer's **Appearance** entry picks *System default* (the default),
+*Light* or *Dark*. The choice applies at once and belongs to the device, not to the
 account: it is saved under `LocalStorageKey.themeMode`, kept across logouts
 (account deletion wipes it with every other key) and read in `main.dart`
 before the first frame, so a dark choice on a light system never shows a
@@ -820,7 +820,7 @@ as an API base URL (`/api` included):
   not reach a stranger's account that shares the id there.
 - **Lifetime.** The address is a setting of the device: kept across logouts
   and account deletion (`LocalStorageManager.clearAll` skips it).
-  Settings → About shows it under the versions.
+  The drawer's About line shows it under the versions.
 
 Plain HTTP works in release builds on purpose — Android's main manifest sets
 `usesCleartextTraffic`, iOS sets `NSAllowsLocalNetworking` — so a server kept
@@ -846,9 +846,22 @@ terms of use and the privacy policy" — opens the terms & privacy page (see
 below). No checkbox: creating the account is the acceptance. A closed server
 shows no form, so no link either.
 
+## The drawer
+
+The menu button of the home app bar opens `HomeDrawer`
+(`lib/pages/home/view/home_drawer.dart`): the signed-in email under the logo,
+then every destination and setting on one level — **Security**, **Language**,
+**Appearance**, **Home screen**, **Terms & privacy** — and, closing the list,
+**About** (the app and server versions, the server address). The three
+settings open their picker dialog straight from the drawer and show their
+current value under the label (the language needs none: the drawer is written
+in it); there is no Settings page any more. The drawer owns a `SettingsCubit`
+for as long as it is open, so the server version is asked again on every
+opening.
+
 ## Terms & privacy page (drawer)
 
-`lib/pages/legal/` is the last drawer entry, **Terms & privacy**: the terms
+`lib/pages/legal/` is the last drawer destination, **Terms & privacy**: the terms
 of use and the privacy policy, one card each, with the date of the last
 update on top (`LegalPage.updated`, formatted in the app language). It is
 static text from the `legal_*` keys of the `.arb` files, in the same tone as
