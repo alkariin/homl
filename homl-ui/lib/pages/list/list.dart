@@ -141,7 +141,8 @@ class ListPage extends StatelessWidget {
             : eventsOnThisDay(homeState.events, today);
         final lastTime =
             listState.isSearching ? lastTimeOf(listState.events, today) : null;
-        final feed = eventFeed(listState.events);
+        final feed =
+            eventFeed(listState.events, collapsed: listState.collapsed);
 
         // The activity calendar shows what the terms find, whatever day
         // range narrows the results: picking a day must not empty it.
@@ -312,8 +313,19 @@ class ListPage extends StatelessWidget {
                                     itemCount: feed.length,
                                     itemBuilder: (context, index) =>
                                         switch (feed[index]) {
-                                      FeedMonth(:final month, :final count) =>
-                                        MonthHeader(month: month, count: count),
+                                      FeedMonth(
+                                        :final month,
+                                        :final count,
+                                        :final collapsed
+                                      ) =>
+                                        MonthHeader(
+                                          month: month,
+                                          count: count,
+                                          collapsed: collapsed,
+                                          onTap: () => context
+                                              .read<ListCubit>()
+                                              .toggleMonth(month),
+                                        ),
                                       FeedEvent(
                                         :final event,
                                         :final first,

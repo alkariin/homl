@@ -12,42 +12,70 @@ import 'package:homl/l10n/app_localizations.dart';
 /// Padding of the event list around its headings and rows (ListPage).
 const feedPadding = EdgeInsets.fromLTRB(12, 4, 20, 25);
 
-/// Heading of a month in the event list: "October 2026", and how many events
-/// start in it.
+/// Heading of a month in the event list: "October 2026", how many events
+/// start in it and, when [onTap] is given, a chevron: a tap on the heading
+/// folds the month — its events hidden, the heading and its count kept — or
+/// unfolds it.
 class MonthHeader extends StatelessWidget {
   final DateTime month;
   final int count;
+  final bool collapsed;
+  final VoidCallback? onTap;
 
-  const MonthHeader({required this.month, required this.count, super.key});
+  const MonthHeader(
+      {required this.month,
+      required this.count,
+      this.collapsed = false,
+      this.onTap,
+      super.key});
 
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toString();
+    final muted = context.homl.ink.withValues(alpha: 0.6);
+
+    final heading = Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Expanded(
+          // intl writes French month names in lowercase ("octobre
+          // 2026"): a heading starts with a capital in every language.
+          child: Text(
+            toBeginningOfSentenceCase(
+                DateFormat.yMMMM(locale).format(month), locale),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+        ),
+        Text(
+          AppLocalizations.of(context)!.list_monthCount(count),
+          style: TextStyle(fontSize: 12, color: muted),
+        ),
+      ],
+    );
 
     return Semantics(
       header: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 18, 0, 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Expanded(
-              // intl writes French month names in lowercase ("octobre
-              // 2026"): a heading starts with a capital in every language.
-              child: Text(
-                toBeginningOfSentenceCase(
-                    DateFormat.yMMMM(locale).format(month), locale),
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-              ),
-            ),
-            Text(
-              AppLocalizations.of(context)!.list_monthCount(count),
-              style: TextStyle(
-                  fontSize: 12, color: context.homl.ink.withValues(alpha: 0.6)),
-            ),
-          ],
+      expanded: onTap == null ? null : !collapsed,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 18, 0, 10),
+          child: onTap == null
+              ? heading
+              : Row(
+                  children: [
+                    Expanded(child: heading),
+                    const SizedBox(width: 2),
+                    // Down while open, sideways once folded, as in a tree.
+                    AnimatedRotation(
+                      turns: collapsed ? -0.25 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: Icon(Icons.expand_more, size: 20, color: muted),
+                    ),
+                  ],
+                ),
         ),
       ),
     );

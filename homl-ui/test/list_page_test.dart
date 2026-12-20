@@ -100,6 +100,28 @@ void main() {
     expect(find.byType(LastTimeSummary), findsNothing);
   });
 
+  testWidgets(
+      'a tap on a month heading folds its events away, a second '
+      'brings them back', (tester) async {
+    await pumpPage(tester, [
+      eventOn(1, DateTime(2001, 2, 10), [cinema]),
+      eventOn(2, DateTime(2001, 1, 1), [dentist]),
+    ]);
+    expect(find.text('Event 1'), findsOneWidget);
+
+    await tester.tap(find.text('February 2001'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Event 1'), findsNothing);
+    expect(find.text('Event 2'), findsOneWidget);
+    expect(listCubit.state.collapsed, {DateTime(2001, 2)});
+
+    await tester.tap(find.text('February 2001'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Event 1'), findsOneWidget);
+  });
+
   testWidgets('no strip without a memory', (tester) async {
     await pumpPage(tester, [
       eventOn(2, DateTime(2001, 1, 1), [dentist])

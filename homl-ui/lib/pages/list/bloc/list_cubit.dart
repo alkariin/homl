@@ -39,6 +39,7 @@ class ListCubit extends Cubit<ListState> {
           terms: terms, range: range, today: _now()),
       loading: !home.initialized,
       timeline: state.timeline,
+      collapsed: state.collapsed,
     ));
   }
 
@@ -84,6 +85,21 @@ class ListCubit extends Cubit<ListState> {
       events: state.events,
       loading: state.loading,
       timeline: !state.timeline,
+      collapsed: state.collapsed,
+    ));
+  }
+
+  /// Folds [month] (its first day) in the list, or unfolds it.
+  void toggleMonth(DateTime month) {
+    emit(ListState(
+      terms: state.terms,
+      range: state.range,
+      events: state.events,
+      loading: state.loading,
+      timeline: state.timeline,
+      collapsed: state.collapsed.contains(month)
+          ? ({...state.collapsed}..remove(month))
+          : {...state.collapsed, month},
     ));
   }
 

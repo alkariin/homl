@@ -204,6 +204,25 @@ void main() {
     await controller.close();
   });
 
+  test('a folded month stays folded through a search and a view switch', () {
+    homeCubit = MockHomeCubit();
+    whenListen(homeCubit, const Stream<HomeState>.empty(),
+        initialState: loadedState());
+    final cubit = ListCubit(homeCubit);
+    final october = DateTime(2026, 10);
+
+    cubit.toggleMonth(october);
+    expect(cubit.state.collapsed, {october});
+
+    cubit.addTypedTerm('foot');
+    cubit.toggleTimeline();
+    cubit.toggleTimeline();
+    expect(cubit.state.collapsed, {october});
+
+    cubit.toggleMonth(october);
+    expect(cubit.state.collapsed, isEmpty);
+  });
+
   test('re-applies the filters when the shared events change', () async {
     homeCubit = MockHomeCubit();
     final controller = StreamController<HomeState>();

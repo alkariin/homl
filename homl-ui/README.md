@@ -629,6 +629,12 @@ a month never splits); `lib/pages/list/view/event_feed.dart` draws them with
   page).
 - A change made offline wears a small clock in the corner of its card; a tap
   on the card opens the detail sheet.
+- **Folding a month**: a tap on its heading hides its events and turns the
+  chevron at the end of the heading sideways; the heading and its count
+  stay, and a second tap brings the events back. The folded months
+  (`ListState.collapsed`, the first day of each) live in the `ListCubit`:
+  they survive a search, the timeline switch and a tab change, not a restart.
+  `eventFeed(events, collapsed: …)` leaves their rows out.
 
 The previous grid of square `EventCard`s is gone; the "On this day" panel
 above the list has its own layout (below).
