@@ -605,7 +605,8 @@ be mistaken, and every tag shows. `eventFeed` (`lib/helpers/event_feed.dart`)
 turns the list into headings and rows, grouping consecutive events of the
 month they *start* in (the events come sorted by date from the projection, so
 a month never splits); `lib/pages/list/view/event_feed.dart` draws them with
-`MonthHeader` and `EventRow`, in a `SliverList`.
+`MonthHeader` and `EventRow`, in `FeedScrollView`
+(`lib/pages/list/view/feed_scroll_view.dart`).
 
 - **The row**: the day and the weekday on the left (`25` / `SUN`), then a dot
   on the **rail** joining the events of a month — from its first dot to its
@@ -634,6 +635,22 @@ a month never splits); `lib/pages/list/view/event_feed.dart` draws them with
   (`ListState.collapsed`, the first day of each) live in the `ListCubit`:
   they survive a search, the timeline switch and a tab change, not a restart.
   `eventFeed(events, collapsed: …)` leaves their rows out.
+- **Scrubbing through the months**: the days and the rail work as the slider
+  of a photo gallery. A finger put down on the day column or the rail of a
+  row (or the start of a heading) and dragged moves a month per step, the
+  whole history spread over 80 % of the list's height (a step is never more
+  than 48 px); each month reached is laid at the top of the list at once,
+  with a light haptic tick, and a bubble next to the finger names it
+  ("March 2019"). Letting go leaves the list there; a month near the end
+  slides down so the list stays full. Anywhere else (the cards, the
+  headers above the list) a drag scrolls as usual: the gesture
+  (`_RailDragRecognizer`) only claims a pointer that went down on a row,
+  found by a hit test for the month each row carries (`MetaData`).
+  A far month is reached without laying out the rows in between: the list
+  is laid out *from* it — the `CustomScrollView`'s `center` is the part of
+  the list from that month down, the rows above it are laid out upwards,
+  lazily. That month stays the anchor after the scrub; a new search (terms
+  or range) lifts it and starts again from the top.
 
 The previous grid of square `EventCard`s is gone; the "On this day" panel
 above the list has its own layout (below).

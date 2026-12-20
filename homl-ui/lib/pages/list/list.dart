@@ -24,6 +24,7 @@ import 'package:homl/pages/list/bloc/list_cubit.dart';
 import 'package:homl/pages/list/view/activity_calendar.dart';
 import 'package:homl/pages/list/view/event_detail_sheet.dart';
 import 'package:homl/pages/list/view/event_feed.dart';
+import 'package:homl/pages/list/view/feed_scroll_view.dart';
 import 'package:homl/pages/list/view/last_time_summary.dart';
 import 'package:homl/pages/list/view/on_this_day_strip.dart';
 import 'package:homl/pages/list/view/period_timeline.dart';
@@ -161,6 +162,51 @@ class ListPage extends StatelessWidget {
         }
         final range = listState.range;
 
+        // Above the list, scrolling with it.
+        final headers = <Widget>[
+          if (memories.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 22),
+                child: OnThisDayStrip(
+                  memories: memories,
+                  tagColorResolver: (tagName) =>
+                      homeState.allTagsMap[tagName]?.color,
+                  isDateTag: isDateTag,
+                  onTap: (event) => showEventDetailSheet(context, event: event),
+                  today: today,
+                ),
+              ),
+            ),
+          if (lastTime != null)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+              sliver: SliverToBoxAdapter(
+                child: LastTimeSummary(lastTime: lastTime, today: today),
+              ),
+            ),
+          if (activity != null)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              sliver: SliverToBoxAdapter(
+                child: ActivityCalendar(
+                  events: activity,
+                  today: today,
+                  color: activityColor,
+                  selected: range,
+                  // A tap narrows to that day; on the day already
+                  // picked, lifts it.
+                  onDayTap: (day) {
+                    final picked = DayRange(day, day);
+                    context
+                        .read<ListCubit>()
+                        .setRange(picked == range ? null : picked);
+                  },
+                ),
+              ),
+            ),
+        ];
+
         // Transparent: the home page's background shows through.
         return Column(children: [
           Padding(
@@ -246,109 +292,62 @@ class ListPage extends StatelessWidget {
                                                 localization.list_noEvents))),
                                   ],
                                 ))
-                        : CustomScrollView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            slivers: [
-                              if (memories.isNotEmpty)
-                                SliverToBoxAdapter(
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(top: 22),
-                                    child: OnThisDayStrip(
-                                      memories: memories,
-                                      tagColorResolver: (tagName) => homeState
-                                          .allTagsMap[tagName]?.color,
+                        : listState.timeline
+                            ? CustomScrollView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                slivers: [
+                                  ...headers,
+                                  PeriodTimeline(
+                                    timeline:
+                                        timelineOf(listState.events, today),
+                                    today: today,
+                                    labelOf: timelineLabel,
+                                    colorOf: timelineColor,
+                                    onTap: (event) => showEventDetailSheet(
+                                        context,
+                                        event: event),
+                                  ),
+                                ],
+                              )
+                            // One column, newest first, under a heading per
+                            // month (see EventRow); the days and the rail
+                            // scrub through the months.
+                            : FeedScrollView(
+                                headers: headers,
+                                feed: feed,
+                                search: (listState.terms, listState.range),
+                                itemBuilder: (context, item) => switch (item) {
+                                  FeedMonth(
+                                    :final month,
+                                    :final count,
+                                    :final collapsed
+                                  ) =>
+                                    MonthHeader(
+                                      month: month,
+                                      count: count,
+                                      collapsed: collapsed,
+                                      onTap: () => context
+                                          .read<ListCubit>()
+                                          .toggleMonth(month),
+                                    ),
+                                  FeedEvent(
+                                    :final event,
+                                    :final first,
+                                    :final last
+                                  ) =>
+                                    EventRow(
+                                      event: event,
+                                      first: first,
+                                      last: last,
+                                      tagColorResolver: (tagName) =>
+                                          homeState.allTagsMap[tagName]?.color,
                                       isDateTag: isDateTag,
-                                      onTap: (event) => showEventDetailSheet(
-                                          context,
+                                      dotColor: timelineColor(event),
+                                      onTap: () => showEventDetailSheet(context,
                                           event: event),
-                                      today: today,
                                     ),
-                                  ),
-                                ),
-                              if (lastTime != null)
-                                SliverPadding(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                                  sliver: SliverToBoxAdapter(
-                                    child: LastTimeSummary(
-                                        lastTime: lastTime, today: today),
-                                  ),
-                                ),
-                              if (activity != null)
-                                SliverPadding(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                                  sliver: SliverToBoxAdapter(
-                                    child: ActivityCalendar(
-                                      events: activity,
-                                      today: today,
-                                      color: activityColor,
-                                      selected: range,
-                                      // A tap narrows to that day; on the
-                                      // day already picked, lifts it.
-                                      onDayTap: (day) {
-                                        final picked = DayRange(day, day);
-                                        context.read<ListCubit>().setRange(
-                                            picked == range ? null : picked);
-                                      },
-                                    ),
-                                  ),
-                                ),
-                              if (listState.timeline)
-                                PeriodTimeline(
-                                  timeline: timelineOf(listState.events, today),
-                                  today: today,
-                                  labelOf: timelineLabel,
-                                  colorOf: timelineColor,
-                                  onTap: (event) => showEventDetailSheet(
-                                      context,
-                                      event: event),
-                                )
-                              else
-                                // One column, newest first, under a
-                                // heading per month (see EventRow).
-                                SliverPadding(
-                                  padding: feedPadding,
-                                  sliver: SliverList.builder(
-                                    itemCount: feed.length,
-                                    itemBuilder: (context, index) =>
-                                        switch (feed[index]) {
-                                      FeedMonth(
-                                        :final month,
-                                        :final count,
-                                        :final collapsed
-                                      ) =>
-                                        MonthHeader(
-                                          month: month,
-                                          count: count,
-                                          collapsed: collapsed,
-                                          onTap: () => context
-                                              .read<ListCubit>()
-                                              .toggleMonth(month),
-                                        ),
-                                      FeedEvent(
-                                        :final event,
-                                        :final first,
-                                        :final last
-                                      ) =>
-                                        EventRow(
-                                          event: event,
-                                          first: first,
-                                          last: last,
-                                          tagColorResolver: (tagName) =>
-                                              homeState
-                                                  .allTagsMap[tagName]?.color,
-                                          isDateTag: isDateTag,
-                                          dotColor: timelineColor(event),
-                                          onTap: () => showEventDetailSheet(
-                                              context,
-                                              event: event),
-                                        ),
-                                    },
-                                  ),
-                                ),
-                            ],
-                          ),
+                                },
+                              ),
                   ),
           ),
         ]);

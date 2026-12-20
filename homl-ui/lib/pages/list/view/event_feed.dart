@@ -100,6 +100,10 @@ class EventRow extends StatelessWidget {
 
   static const double _tagSpacing = 5;
 
+  /// Width of the day column and the rail, before the card: where a scrub
+  /// of the list starts (FeedScrollView).
+  static const double stripWidth = _dayWidth + _gap * 2 + _railWidth;
+
   final Event event;
 
   /// First and last event of its month: where the rail starts and stops.
