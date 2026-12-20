@@ -84,11 +84,8 @@ class _OnThisDayStripState extends State<OnThisDayStrip> {
               horizontal: OnThisDayStrip.sidePadding),
           // The pages slide out at the panel's edges, not at its inset.
           clipBehavior: Clip.antiAlias,
-          // The tint laid over the page background: opaque, whatever lies
-          // behind the list.
           decoration: BoxDecoration(
-            color: Color.alphaBlend(palette.yellow.withValues(alpha: 0.11),
-                context.homl.background),
+            color: context.homl.highlight,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(

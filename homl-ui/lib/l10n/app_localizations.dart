@@ -658,6 +658,30 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get settings_themeDark;
 
+  /// Heading of the light/dark choices in the appearance dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get settings_themeMode;
+
+  /// Heading of the plain/ivory choices in the appearance dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settings_colorTheme;
+
+  /// The default colors: neutral greys
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get settings_colorThemePlain;
+
+  /// Warm off-white colors (warm charcoal in the dark)
+  ///
+  /// In en, this message translates to:
+  /// **'Ivory'**
+  String get settings_colorThemeIvory;
+
   /// No description provided for @settings_about.
   ///
   /// In en, this message translates to:

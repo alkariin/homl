@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,7 @@ import 'package:homl/data/models/settings.dart';
 import 'package:homl/data/repositories/settings.repository.dart';
 import 'package:homl/helpers/language.dart';
 import 'package:homl/helpers/localizations.dart';
+import 'package:homl/helpers/theme.dart';
 import 'package:homl/l10n/app_localizations.dart';
 import 'package:homl/pages/app/bloc/app_cubit.dart';
 import 'package:homl/pages/home/bloc/home_cubit.dart';
@@ -89,6 +92,16 @@ void main() {
     expect(find.textContaining('App 0.8.0+12 · Server v0.8.0'), findsOneWidget);
     expect(tester.widget<ListTile>(about).trailing, isNull);
     expect(tester.widget<ListTile>(about).onTap, isNull);
+  });
+
+  testWidgets('the appearance shows the colors when they are not plain',
+      (tester) async {
+    // Applied at once; the save on this device is not awaited (no secure
+    // storage here).
+    unawaited(appCubit.updateColorTheme(ColorTheme.ivory));
+    await openDrawer(tester);
+
+    expect(find.text('System default · Ivory'), findsOneWidget);
   });
 
   testWidgets('a setting opens its picker straight from the drawer',

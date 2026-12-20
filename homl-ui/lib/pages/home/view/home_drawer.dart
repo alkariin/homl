@@ -152,8 +152,10 @@ class _DrawerContent extends StatelessWidget {
           ),
           _DrawerListTile(
             title: localization.settings_appearance,
-            subtitle: themeModeLabel(
-                localization, context.watch<AppCubit>().state.themeMode),
+            subtitle: appearanceLabel(
+                localization,
+                context.watch<AppCubit>().state.themeMode,
+                context.watch<AppCubit>().state.colorTheme),
             icon: Icons.contrast,
             onTap: () {
               Navigator.push(context, AppearanceDialog.route(context));

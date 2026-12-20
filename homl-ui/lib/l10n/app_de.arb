@@ -107,6 +107,10 @@
   "settings_themeSystem": "Wie das System",
   "settings_themeLight": "Hell",
   "settings_themeDark": "Dunkel",
+  "settings_themeMode": "Modus",
+  "settings_colorTheme": "Design",
+  "settings_colorThemePlain": "Schlicht",
+  "settings_colorThemeIvory": "Elfenbein",
   "settings_about": "Über",
   "settings_versionApp": "App {version}",
   "@settings_versionApp": {

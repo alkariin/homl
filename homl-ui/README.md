@@ -306,26 +306,42 @@ web build on a desktop) is not affected.
 
 ## Light & dark themes
 
-The drawer's **Appearance** entry picks *System default* (the default),
-*Light* or *Dark*. The choice applies at once and belongs to the device, not to the
-account: it is saved under `LocalStorageKey.themeMode`, kept across logouts
-(account deletion wipes it with every other key) and read in `main.dart`
-before the first frame, so a dark choice on a light system never shows a
-light frame first (`AppCubit.loadThemeMode` / `updateThemeMode`, the
-`MaterialApp` takes `theme`, `darkTheme` and `themeMode`).
+The drawer's **Appearance** entry opens a dialog with two groups. *Mode*
+picks *System default* (the default), *Light* or *Dark*; *Theme* picks the
+colors on top of it: *Plain* (the default, neutral greys) or *Ivory*. Each
+choice applies at once, closes the dialog and belongs to the device, not to
+the account: they are saved under `LocalStorageKey.themeMode` and
+`LocalStorageKey.colorTheme`, kept across logouts (account deletion wipes
+them with every other key) and read in `main.dart` before the first frame,
+so a dark choice on a light system never shows a light frame first
+(`AppCubit.loadThemeMode` / `updateThemeMode`, `loadColorTheme` /
+`updateColorTheme`; the `MaterialApp` takes `theme`, `darkTheme` and
+`themeMode`, both themes built for the picked `ColorTheme`). Under the
+entry, the drawer shows the mode, and the theme after it when it is not
+*Plain* ("Light · Ivory", `appearanceLabel`).
 
 Widgets never paint white or black: the colors that depend on the brightness
 are a `ThemeExtension`, `HomlColors` in `lib/helpers/theme.dart`, read with
 `context.homl` — `ink` (text, icons, the monochrome controls), `card`
 (cards, sheets, dialogs, the app bar, toasts), `background`, `field` (filled
 inputs), `hairline` and `shadow` (around and under a card), `quiet` (the
-selected segment, an off switch) and `rule` (lines that must show).
-`homlTheme(brightness:)` builds both themes from them. The light values are
+selected segment, an off switch), `rule` (lines that must show) and
+`highlight` (the "On this day" panel). `homlTheme(brightness:, colorTheme:)`
+builds the themes from `HomlColors.of(brightness, colorTheme)`.
+The light values are
 the palette the app always had; the dark ones are not black on white turned
 over but a soft white (`#ECECEA`) on deep greys, the cards (`#1D1D1F`) a step
 above the background (`#121213`) so they still read as cards. Under a theme
 without the extension (a bare `MaterialApp` in a widget test),
 `context.homl` falls back to the light colors.
+
+*Ivory* (`HomlColors.ivoryLight` / `ivoryDark`) changes only the ground: a
+warm off-white (`#F4F1E8`) under the same white cards, which stand out more;
+in the dark, a warm charcoal (`#15130F`) with cards and fields warmed to
+match (`#211F1B`, `#2D2A25`). The "On this day" panel cannot keep its plain
+tint there — the gold at 11 % over the background would melt into the
+ivory — so `highlight` is a near-white cream (`#FFFBF0`), lighter than the
+ground, and in the dark the gold at 16 % over a card (`#3D351F`).
 
 What stays the same in both: the gold accent, the category pastels and the
 red of destructive actions. Tag chips, timeline bars and calendar squares
@@ -681,7 +697,8 @@ alike, and are never a day behind.
   `lib/pages/list/view/on_this_day_strip.dart`), on the whole list only (no
   term, no range) and in the list view: the events that *started* on today's
   month and day in an earlier year, the most recent first, in a gold-tinted
-  panel (the tint laid over the page background) titled with the day ("On this day · October 29"). It shows **one at
+  panel (`HomlColors.highlight`, opaque; see the themes) titled with the
+  day ("On this day · October 29"). It shows **one at
   a time** — its year and "3 years ago" on the left, then its period line,
   its tags (not the date tags) and the start of its description — and a
   swipe brings the next (a `PageView`); the dots under the panel say which

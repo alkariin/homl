@@ -77,6 +77,48 @@ void main() {
     expect(dark.colorScheme.surface, HomlColors.dark.card);
   });
 
+  test('the ivory colors warm the background, light and dark', () {
+    final light = homlTheme(colorTheme: ColorTheme.ivory);
+    expect(light.brightness, Brightness.light);
+    expect(light.extension<HomlColors>(), same(HomlColors.ivoryLight));
+    expect(light.scaffoldBackgroundColor, const Color(0xFFF4F1E8));
+    // The cards stay white: they stand out of the warm background.
+    expect(light.colorScheme.surface, HomlColors.light.card);
+
+    final dark =
+        homlTheme(brightness: Brightness.dark, colorTheme: ColorTheme.ivory);
+    expect(dark.extension<HomlColors>(), same(HomlColors.ivoryDark));
+    expect(dark.scaffoldBackgroundColor, HomlColors.ivoryDark.background);
+    expect(dark.colorScheme.surface, HomlColors.ivoryDark.card);
+  });
+
+  test('every brightness and color theme has its own colors', () {
+    final all = {
+      for (final theme in ColorTheme.values)
+        for (final brightness in Brightness.values)
+          HomlColors.of(brightness, theme),
+    };
+    expect(all, hasLength(4));
+    expect(HomlColors.of(Brightness.light, ColorTheme.plain),
+        same(HomlColors.light));
+    expect(HomlColors.of(Brightness.dark, ColorTheme.plain),
+        same(HomlColors.dark));
+  });
+
+  test('the highlighted panel never melts into the background', () {
+    for (final colors in [
+      HomlColors.light,
+      HomlColors.dark,
+      HomlColors.ivoryLight,
+      HomlColors.ivoryDark,
+    ]) {
+      final gap = (colors.highlight.computeLuminance() -
+              colors.background.computeLuminance())
+          .abs();
+      expect(gap, greaterThan(0.01), reason: '$colors');
+    }
+  });
+
   testWidgets('a widget reads the colors of the theme in play', (tester) async {
     late HomlColors colors;
     await tester.pumpWidget(MaterialApp(

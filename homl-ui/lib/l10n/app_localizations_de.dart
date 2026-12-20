@@ -330,6 +330,18 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settings_themeDark => 'Dunkel';
 
   @override
+  String get settings_themeMode => 'Modus';
+
+  @override
+  String get settings_colorTheme => 'Design';
+
+  @override
+  String get settings_colorThemePlain => 'Schlicht';
+
+  @override
+  String get settings_colorThemeIvory => 'Elfenbein';
+
+  @override
   String get settings_about => 'Über';
 
   @override

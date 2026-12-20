@@ -27,8 +27,12 @@ import 'package:homl/data/sync/sync_engine.dart';
 class App extends StatefulWidget {
   /// The appearance saved on this device, read before the first frame.
   final ThemeMode themeMode;
+  final ColorTheme colorTheme;
 
-  const App({this.themeMode = ThemeMode.system, super.key});
+  const App(
+      {this.themeMode = ThemeMode.system,
+      this.colorTheme = ColorTheme.plain,
+      super.key});
 
   @override
   State<App> createState() => _AppState();
@@ -71,7 +75,7 @@ class _AppState extends State<App> {
           BlocProvider(create: (_) => LoginCubit(_usersRepository)),
           BlocProvider(
               create: (_) => AppCubit(defaultLanguage, _settingsRepository,
-                  themeMode: widget.themeMode)),
+                  themeMode: widget.themeMode, colorTheme: widget.colorTheme)),
         ],
         child: AppView(_apiInstance),
       ),
@@ -157,8 +161,9 @@ class _AppViewState extends State<AppView> with WidgetsBindingObserver {
         navigatorKey: _navigatorKey,
         scaffoldMessengerKey: _scaffoldMessengerKey,
         navigatorObservers: [_toastObserver],
-        theme: homlTheme(),
-        darkTheme: homlTheme(brightness: Brightness.dark),
+        theme: homlTheme(colorTheme: state.colorTheme),
+        darkTheme: homlTheme(
+            brightness: Brightness.dark, colorTheme: state.colorTheme),
         themeMode: state.themeMode,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
