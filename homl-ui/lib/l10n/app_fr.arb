@@ -293,6 +293,8 @@
   "categories_groupEmpty": "Plus aucun tag",
   "categories_deleteGroupTitle": "Supprimer \"{group}\" ?",
   "categories_deleteGroupInfo": "Seul le groupe disparaît : ses tags et leurs événements restent.",
+  "categories_ungrouped": "Sans groupe",
+  "categories_groupLastTag": "{tag} est le dernier tag de ce groupe : le retirer supprime le groupe.",
   "offline_title": "Hors ligne",
   "offline_explanation": "Serveur injoignable. Tu consultes les données enregistrées sur cet appareil ; les modifications nécessitent une connexion. L'app se reconnecte toute seule.",
   "offline_explanationSince": "Serveur injoignable. Tu consultes les données enregistrées sur cet appareil (mises à jour le {date}) ; les modifications nécessitent une connexion. L'app se reconnecte toute seule.",

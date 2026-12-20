@@ -1039,6 +1039,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Seul le groupe disparaît : ses tags et leurs événements restent.';
 
   @override
+  String get categories_ungrouped => 'Sans groupe';
+
+  @override
+  String categories_groupLastTag(String tag) {
+    return '$tag est le dernier tag de ce groupe : le retirer supprime le groupe.';
+  }
+
+  @override
   String get offline_title => 'Hors ligne';
 
   @override

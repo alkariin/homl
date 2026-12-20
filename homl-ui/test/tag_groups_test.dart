@@ -64,11 +64,24 @@ final categories = [
 
 void main() {
   late MockCategoriesRepository categoriesRepository;
+  late MockEventsRepository eventsRepository;
+  late MockSettingsRepository settingsRepository;
   late HomeCubit cubit;
 
+  /// Starts over with [categories] in place of the shared ones.
+  Future<void> useCategories(List<Category> categories) async {
+    when(() => categoriesRepository.getCachedCategories())
+        .thenAnswer((_) async => categories);
+    when(() => categoriesRepository.getCategories())
+        .thenAnswer((_) async => categories);
+    await cubit.close();
+    cubit = HomeCubit(settingsRepository, eventsRepository,
+        categoriesRepository, MockTagsRepository(), 'user');
+  }
+
   setUp(() {
-    final eventsRepository = MockEventsRepository();
-    final settingsRepository = MockSettingsRepository();
+    eventsRepository = MockEventsRepository();
+    settingsRepository = MockSettingsRepository();
     categoriesRepository = MockCategoriesRepository();
 
     when(() => settingsRepository.settingsStream)
@@ -129,16 +142,179 @@ void main() {
     expect(suggestions.single.highlightColor, '#60ccff');
   });
 
-  testWidgets('a category lists its groups with the tags they hold',
+  test('the tags are filed by group, then those of no group', () {
+    final persons = Category(
+        id: 1,
+        category: 'Persons',
+        color: '#60ccff',
+        isLocked: false,
+        tags: [
+          Tag(id: 10, tag: 'Alice', idCategory: 1),
+          Tag(id: 11, tag: 'Ali', idCategory: 1, idParentTag: 10),
+          Tag(id: 12, tag: 'Bob', idCategory: 1),
+          Tag(id: 13, tag: 'Carol', idCategory: 1),
+          Tag(id: 14, tag: 'Dan', idCategory: 1),
+        ],
+        groups: [
+          // Members in any order, a deleted tag among them.
+          TagGroup(id: 5, name: 'Family', members: [12, 10, 99]),
+          TagGroup(id: 6, name: 'Climbing', members: [12, 13]),
+          TagGroup(id: 7, name: 'Gone', members: []),
+        ]);
+
+    List<String> named(List<TagSection> sections) => [
+          for (final section in sections)
+            '${section.group?.name ?? '-'}: '
+                '${section.tags.map((tag) => tag.tag).join(', ')}'
+        ];
+
+    expect(named(tagSections(persons)), [
+      'Family: Alice, Bob',
+      // Bob is in two groups: listed in both.
+      'Climbing: Bob, Carol',
+      'Gone: ',
+      '-: Dan',
+    ]);
+    expect(named(tagSections(persons, hidden: {12, 14})), [
+      'Family: Alice',
+      'Climbing: Carol',
+      'Gone: ',
+    ]);
+  });
+
+  testWidgets('a category with groups lists its tags group by group',
       (tester) async {
     await openPersons(tester);
 
-    expect(find.text('Groups'), findsOneWidget);
     final chip = tester
         .widget<components.Tag>(find.widgetWithText(components.Tag, 'Family'));
     expect(chip.isGroup, isTrue);
     expect(chip.color, '#60ccff');
-    expect(find.text('Alice, Bob'), findsOneWidget);
+    expect(find.text('No group'), findsOneWidget);
+    for (final name in ['Alice', 'Bob', 'Carol']) {
+      expect(find.widgetWithText(components.Tag, name), findsOneWidget);
+    }
+    // Under its group, Alice comes before the heading of the tags of no
+    // group, which holds Carol.
+    expect(tester.getTopLeft(find.text('Alice')).dy,
+        lessThan(tester.getTopLeft(find.text('No group')).dy));
+    expect(tester.getTopLeft(find.text('Carol')).dy,
+        greaterThan(tester.getTopLeft(find.text('No group')).dy));
+
+    // A tap on a heading folds its section, a second one unfolds it.
+    await tester.tap(find.text('No group'));
+    await tester.pumpAndSettle();
+    expect(find.text('Carol'), findsNothing);
+    expect(find.text('Alice'), findsOneWidget);
+    await tester.tap(find.text('No group'));
+    await tester.pumpAndSettle();
+    expect(find.text('Carol'), findsOneWidget);
+  });
+
+  testWidgets('a category without groups keeps its tags side by side',
+      (tester) async {
+    final flat = [
+      Category(
+          id: 1,
+          category: 'Persons',
+          color: '#60ccff',
+          isLocked: false,
+          kind: CategoryKind.person,
+          tags: [Tag(id: 10, tag: 'Alice', idCategory: 1)]),
+    ];
+    await useCategories(flat);
+
+    await openPersons(tester);
+
+    expect(find.text('Alice'), findsOneWidget);
+    expect(find.text('No group'), findsNothing);
+  });
+
+  group('the groups of a tag, in its sheet', () {
+    Future<void> openSheet(WidgetTester tester, String name) async {
+      await openPersons(tester);
+      await tester.tap(find.widgetWithText(components.Tag, name));
+      await tester.pumpAndSettle();
+    }
+
+    FilterChip chipOf(WidgetTester tester, String group) =>
+        tester.widget<FilterChip>(find.widgetWithText(FilterChip, group));
+
+    testWidgets('a tap puts the tag in a group', (tester) async {
+      await openSheet(tester, 'Carol');
+
+      expect(chipOf(tester, 'Family').selected, isFalse);
+      await tester.tap(find.widgetWithText(FilterChip, 'Family'));
+      await tester.pumpAndSettle();
+
+      // The whole member list, in the category's order.
+      verify(() =>
+              categoriesRepository.updateTagGroup(5, 'Family', [10, 12, 13]))
+          .called(1);
+    });
+
+    testWidgets('a tap takes it out', (tester) async {
+      await openSheet(tester, 'Bob');
+
+      expect(chipOf(tester, 'Family').selected, isTrue);
+      await tester.tap(find.widgetWithText(FilterChip, 'Family'));
+      await tester.pumpAndSettle();
+
+      verify(() => categoriesRepository.updateTagGroup(5, 'Family', [10]))
+          .called(1);
+    });
+
+    testWidgets('taking out the last tag deletes the group, after asking',
+        (tester) async {
+      final alone = [
+        Category(
+            id: 1,
+            category: 'Persons',
+            color: '#60ccff',
+            isLocked: false,
+            kind: CategoryKind.person,
+            tags: [
+              Tag(id: 10, tag: 'Alice', idCategory: 1),
+              Tag(id: 12, tag: 'Bob', idCategory: 1),
+            ],
+            groups: [
+              TagGroup(id: 5, name: 'Family', members: [12])
+            ]),
+      ];
+      await useCategories(alone);
+
+      await openSheet(tester, 'Bob');
+      await tester.tap(find.widgetWithText(FilterChip, 'Family'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delete "Family"?'), findsOneWidget);
+      expect(
+          find.text(
+              'Bob is the last tag of this group: taking it out deletes the group.'),
+          findsOneWidget);
+      verifyNever(
+          () => categoriesRepository.updateTagGroup(any(), any(), any()));
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      verify(() => categoriesRepository.deleteTagGroup(5)).called(1);
+    });
+
+    testWidgets('a new group starts with the tag ticked', (tester) async {
+      await openSheet(tester, 'Carol');
+      await tester.tap(find.widgetWithText(ActionChip, 'New group'));
+      await tester.pumpAndSettle();
+
+      expect(chipOf(tester, 'Carol').selected, isTrue);
+      expect(chipOf(tester, 'Alice').selected, isFalse);
+      await tester.enterText(find.byType(TextField), 'Climbing');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      verify(() => categoriesRepository.createTagGroup('Climbing', 1, [13]))
+          .called(1);
+    });
   });
 
   testWidgets('a category without tags offers no new group', (tester) async {

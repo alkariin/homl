@@ -293,6 +293,8 @@
   "categories_groupEmpty": "Keine Tags mehr",
   "categories_deleteGroupTitle": "\"{group}\" löschen?",
   "categories_deleteGroupInfo": "Nur die Gruppe wird gelöscht: Ihre Tags und deren Ereignisse bleiben.",
+  "categories_ungrouped": "Ohne Gruppe",
+  "categories_groupLastTag": "{tag} ist der letzte Tag dieser Gruppe: Ihn herauszunehmen löscht die Gruppe.",
   "offline_title": "Offline",
   "offline_explanation": "Server nicht erreichbar. Du siehst die auf diesem Gerät gespeicherten Daten; Änderungen brauchen eine Verbindung. Die App verbindet sich von selbst wieder.",
   "offline_explanationSince": "Server nicht erreichbar. Du siehst die auf diesem Gerät gespeicherten Daten (Stand: {date}); Änderungen brauchen eine Verbindung. Die App verbindet sich von selbst wieder.",

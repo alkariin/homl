@@ -448,9 +448,21 @@ A tag group is a named set of main tags of one category ("Family" = Alice and
 Bob) that the tag inputs expand into its tags: it is never chipped, never
 linked to an event (`homl-web/docs/tag-groups.md`). In the app:
 
-- the expanded card of a category lists its groups under the tags, each chip
-  marked with a stack icon and followed by the tags it holds ("No tags left"
-  once they were all deleted);
+- the expanded card of a category that has groups lists its tags **group by
+  group** (`tagSections` in `lib/helpers/tag_groups.dart`): a heading per
+  group — its chip, marked with a stack icon, and how many tags it holds
+  ("No tags left" once they were all deleted) — with its tags under it, then
+  "No group" for the tags none holds. A tag in two groups shows in both. A
+  tap on a heading folds its section (the chevron turns sideways); the
+  folded sections live in the card's state, not across restarts. A category
+  without groups keeps its tags side by side. The picker sheet shows the
+  same sections, minus those with nothing to pick;
+- a tag's sheet lists the groups of its category under its synonyms, as
+  filter chips ticked for those holding the tag (`_GroupToggles`): a tap
+  puts it in or takes it out with a full-state `updateTagGroup`, the chip
+  flipping at once while the write goes. Taking out a group's last tag asks
+  to delete the group instead (the server keeps no group without a tag).
+  "New group" there opens the group dialog with the tag already ticked;
 - the group dialog (`tagGroupDialog`) takes a name and the main tags of the
   category to hold (filter chips, synonyms not offered; saved in the
   category's order). It refuses, before anything is sent, a name reserved for

@@ -79,6 +79,14 @@ Details and file pointers: the homl-ui README, "Tag groups".
   and finds the events carrying none. The picker sheet lists the groups too.
 - **A name shared with a tag.** Enter adds the tag, what was typed; the group
   stays a tap away in the dropdown.
+- **Filing by group.** A category with groups lists its tags group by group
+  ("Family", "Friends", "Colleagues", then "No group"), in the Categories tab
+  and in the picker sheet. A tag in two groups shows in both, and a tap on a
+  heading folds its section. A tag's sheet lists the groups of its category
+  as chips, ticked for those holding it: a tap puts it in or takes it out (a
+  full-state group update), and "New group" there starts with the tag ticked.
+  Taking out the last tag of a group deletes the group, after asking, since
+  a write needs at least one member.
 - **Managing groups.** In the Categories tab, under the tags of a category:
   "New group", then a tap on a group to edit or delete it. The dialog refuses
   a name reserved for the dates, and any name a tag or another group of the

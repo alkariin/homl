@@ -535,6 +535,13 @@
     }
   },
   "categories_deleteGroupInfo": "Only the group goes: its tags and their events stay.",
+  "categories_ungrouped": "No group",
+  "categories_groupLastTag": "{tag} is the last tag of this group: taking it out deletes the group.",
+  "@categories_groupLastTag": {
+    "placeholders": {
+      "tag": { "type": "String" }
+    }
+  },
   "offline_title": "Offline",
   "offline_explanation": "Server unreachable. You are viewing the data saved on this device; changes need a connection. The app reconnects by itself.",
   "offline_explanationSince": "Server unreachable. You are viewing the data saved on this device (last updated {date}); changes need a connection. The app reconnects by itself.",
