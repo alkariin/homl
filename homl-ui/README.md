@@ -459,7 +459,8 @@ backend owns those); one tap creates the tag there and chips it on the event,
 instead of letting it fall into Others on submit. The panel only opens when
 the autocomplete has nothing to offer, so the two never fight for the room
 under the field, and ignoring it still works: submitting files the tag under
-Others, as it always did.
+Others, as it always did. That is also why Others is not offered in the panel
+(nor is the panel shown when it is the only category left).
 
 A tag name reads the same wherever it was typed: the app sends it in the
 backend's canonical title case (`normalizeTagName`, applied in

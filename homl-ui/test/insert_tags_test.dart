@@ -121,9 +121,11 @@ void main() {
     await tester.pumpAndSettle();
 
     // The panel opens on its own under the field and lists every category
-    // except Dates, whose tags the backend owns.
+    // except Dates, whose tags the backend owns, and Others, where Enter
+    // files the tag anyway.
     expect(find.text('New tag "Roadtrip": choose a category'), findsOneWidget);
     expect(find.text('Dates'), findsNothing);
+    expect(find.text('Others'), findsNothing);
 
     await tester.tap(find.text('Hobbies'));
     await tester.pumpAndSettle();
@@ -133,6 +135,25 @@ void main() {
     // the panel.
     expect(find.text('Roadtrip'), findsOneWidget);
     expect(tester.widget<TextFormField>(tagField()).controller?.text, isEmpty);
+    expect(find.textContaining('choose a category'), findsNothing);
+  });
+
+  testWidgets('no panel when Others is the only category to offer',
+      (tester) async {
+    final onlyOthers = [categories.first, categories.last];
+    when(() => categoriesRepository.getCachedCategories())
+        .thenAnswer((_) async => onlyOthers);
+    when(() => categoriesRepository.getCategories())
+        .thenAnswer((_) async => onlyOthers);
+    // The cubit loaded the categories of setUp on creation: load these.
+    await homeCubit.init();
+
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+
+    await tester.enterText(tagField(), 'Roadtrip');
+    await tester.pumpAndSettle();
+
     expect(find.textContaining('choose a category'), findsNothing);
   });
 

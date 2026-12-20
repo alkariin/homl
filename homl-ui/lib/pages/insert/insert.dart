@@ -389,14 +389,21 @@ class _InsertViewState extends State<InsertView> {
                   ValueListenableBuilder<String?>(
                     valueListenable: _newTagName,
                     builder: (context, name, _) {
-                      if (name == null) return const SizedBox.shrink();
+                      // The Dates tags are the backend's: it derives them
+                      // from the event period, nobody types them. Others is
+                      // where Enter files the tag anyway: offering it would
+                      // only take a tap to do what the key already does.
+                      final categories = homeState.categories
+                          .where((category) =>
+                              !isDateCategory(category) &&
+                              category.kind != CategoryKind.other)
+                          .toList();
+                      if (name == null || categories.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
                       return _NewTagCategories(
                         name: name,
-                        // The Dates tags are the backend's: it derives them
-                        // from the event period, nobody types them.
-                        categories: homeState.categories
-                            .where((category) => !isDateCategory(category))
-                            .toList(),
+                        categories: categories,
                         onPicked: (category) =>
                             _createTagIn(context, name, category),
                       );
@@ -553,8 +560,8 @@ class _MoreMonths extends StatelessWidget {
 /// Panel under the tag input: the categories the typed name can be created
 /// in, one tap each. It replaces the dialog the old "#" logo button opened —
 /// the choice is offered where the name was typed, and only when no known tag
-/// matches it. Ignoring it still works: submitting files the tag under
-/// Others, as it always did.
+/// matches it. Others is not among them: ignoring the panel is how a tag gets
+/// there, submitting files it under Others, as it always did.
 class _NewTagCategories extends StatelessWidget {
   final String name;
   final List<Category> categories;
