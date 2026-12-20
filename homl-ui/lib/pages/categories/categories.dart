@@ -27,8 +27,7 @@ class CategoriesPage extends StatelessWidget {
           onSubmit: (name, color) => homeCubit.createCategory(name, color),
         ),
       ),
-      // The sky is shared by the tabs (parallax in the home page), so the
-      // body is transparent.
+      // Transparent, like the other tabs: the home page's background shows.
       body: const CategoryManagementBody(),
     );
   }

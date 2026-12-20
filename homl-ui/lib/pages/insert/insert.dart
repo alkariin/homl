@@ -93,8 +93,7 @@ class _EditEventPageState extends State<EditEventPage> {
             const SizedBox(width: 16),
           ],
         ),
-        // This route lives outside the home PageView and its sky: a plain
-        // background, the event being edited is all there is to look at.
+        // This route lives outside the home PageView: its own scaffold.
         body: InsertView(typedTag: _typedTag),
       ),
     );
@@ -308,8 +307,8 @@ class _InsertViewState extends State<InsertView> {
                   .where((tag) => tag.tagName.toLowerCase() == name.toLowerCase())
                   .firstOrNull;
 
-          // Transparent: on the Add tab, the sky shared by the tabs (home
-          // page) shows around the card; the edit route has a plain one.
+          // Transparent: the scaffold around it shows (the home page's on
+          // the Add tab, the edit route's own otherwise).
           return SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Container(
