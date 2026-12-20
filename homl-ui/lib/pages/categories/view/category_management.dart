@@ -162,6 +162,27 @@ class _CategoryTile extends StatefulWidget {
 class _CategoryTileState extends State<_CategoryTile> {
   bool _expanded = false;
 
+  /// The sections folded in this card (a tap on their heading), by group
+  /// id; null stands for "No group". Kept while the card lives.
+  final Set<int?> _folded = {};
+
+  /// [tags] as chips, side by side, their synonyms counted on them.
+  Widget _tagWrap(List<Tag> tags, bool canManage) => Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final mainTag in tags)
+            _TagChip(
+                category: widget.category,
+                mainTag: mainTag,
+                canManage: canManage,
+                onTagSelected: widget.onTagSelected,
+                synonyms: widget.category.tags
+                    .where((tag) => tag.idParentTag == mainTag.id)
+                    .toList()),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     var localization = AppLocalizations.of(context)!;
@@ -173,10 +194,15 @@ class _CategoryTileState extends State<_CategoryTile> {
         .where((tag) =>
             tag.idParentTag == null && !widget.excludeTagIds.contains(tag.id))
         .toList();
-    // The picker offers a group only when it can hand its tags over.
-    final groups = isPicker && widget.onGroupSelected == null
-        ? const <TagGroup>[]
-        : category.groups;
+    // Filed by group once the category has one; the picker leaves out a
+    // section with nothing to pick.
+    final sections = category.groups.isEmpty
+        ? const <TagSection>[]
+        : [
+            for (final section
+                in tagSections(category, hidden: widget.excludeTagIds))
+              if (section.tags.isNotEmpty || !isPicker) section
+          ];
 
     // When the backend exposes the category kind, only the Dates tags are
     // off-limits (managed by the backend from the event dates). The Others
@@ -335,44 +361,32 @@ class _CategoryTileState extends State<_CategoryTile> {
                         const SizedBox(height: 10),
                         // The main tags only, side by side: the synonyms
                         // are a count on their chip, listed in its sheet.
-                        if (mainTags.isNotEmpty)
+                        if (sections.isEmpty && mainTags.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                            child: Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                for (final mainTag in mainTags)
-                                  _TagChip(
-                                      category: category,
-                                      mainTag: mainTag,
-                                      canManage: canManageTags,
-                                      onTagSelected: onTagSelected,
-                                      synonyms: category.tags
-                                          .where((tag) =>
-                                              tag.idParentTag == mainTag.id)
-                                          .toList()),
-                              ],
-                            ),
+                            child: _tagWrap(mainTags, canManageTags),
                           ),
-                        if (groups.isNotEmpty) ...[
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-                            child: Text(
-                              localization.categories_groups,
-                              style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color:
-                                      context.homl.ink.withValues(alpha: 0.45)),
-                            ),
+                        // Or filed by group, each section folding on a tap
+                        // on its heading.
+                        for (final section in sections) ...[
+                          _SectionHeading(
+                            category: category,
+                            section: section,
+                            folded: _folded.contains(section.group?.id),
+                            canManage: canManageTags,
+                            isPicker: isPicker,
+                            onGroupSelected: widget.onGroupSelected,
+                            onToggle: () => setState(() {
+                              final id = section.group?.id;
+                              if (!_folded.remove(id)) _folded.add(id);
+                            }),
                           ),
-                          ...groups.map((group) => _GroupRow(
-                              category: category,
-                              group: group,
-                              canManage: canManageTags,
-                              onGroupSelected:
-                                  isPicker ? widget.onGroupSelected : null)),
+                          if (!_folded.contains(section.group?.id) &&
+                              section.tags.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                              child: _tagWrap(section.tags, canManageTags),
+                            ),
                         ],
                         if (canManageTags && !isPicker)
                           Padding(
@@ -451,78 +465,103 @@ class _AddPill extends StatelessWidget {
   }
 }
 
-/// A tag group: its chip, then the tags it stands for.
-class _GroupRow extends StatelessWidget {
+/// Heading of a section of a category card: the group chip and how many
+/// tags it holds, or "No group". A tap on the heading folds the section; the
+/// chevron at its end says which way. The chip itself edits the group, or in
+/// the picker hands its tags over.
+class _SectionHeading extends StatelessWidget {
   final Category category;
-  final TagGroup group;
+  final TagSection section;
+  final bool folded;
   final bool canManage;
+  final bool isPicker;
 
-  /// Picker mode when non-null: a tap hands the group's tags over.
+  /// Picker mode: takes the group's tags. Null in a picker of single tags.
   final void Function(List<TagView> tags)? onGroupSelected;
+  final VoidCallback onToggle;
 
-  const _GroupRow(
+  const _SectionHeading(
       {required this.category,
-      required this.group,
+      required this.section,
+      required this.folded,
       required this.canManage,
-      required this.onGroupSelected});
+      required this.isPicker,
+      required this.onGroupSelected,
+      required this.onToggle});
 
   /// The group's tags as the picker hands them out, built from the category
   /// itself: a name shared with another category's tag must not resolve to
   /// that other tag.
-  List<TagView> _memberViews() {
-    final byId = {for (final tag in category.tags) tag.id: tag};
-    return [
-      for (final id in group.members)
-        if (byId[id] case final tag?)
+  List<TagView> _memberViews() => [
+        for (final tag in section.tags)
           TagView(tag.id, category.color, tag.tag, category.id, tag.idParentTag)
-    ];
-  }
+      ];
 
   @override
   Widget build(BuildContext context) {
     var localization = AppLocalizations.of(context)!;
-    final members = tagGroupMemberNames(category, group);
+    final muted = context.homl.ink.withValues(alpha: 0.45);
+    final group = section.group;
     final onGroupSelected = this.onGroupSelected;
 
     final VoidCallback? onTap;
-    if (onGroupSelected != null) {
-      onTap = members.isEmpty ? null : () => onGroupSelected(_memberViews());
+    if (group == null) {
+      onTap = null;
+    } else if (isPicker) {
+      onTap = onGroupSelected == null || section.tags.isEmpty
+          ? null
+          : () => onGroupSelected(_memberViews());
     } else {
       onTap = canManage
           ? () => _groupActionsDialog(context, category, group)
           : null;
     }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      child: Row(
-        children: [
-          Flexible(
-            child: components.Tag(
-              id: group.id,
-              text: group.name,
-              color: category.color,
-              isGroup: true,
-              onTap: onTap,
-              onDeleteTag: onGroupSelected == null && canManage
-                  ? (_) => _groupActionsDialog(context, category, group)
-                  : null,
+    return InkWell(
+      onTap: onToggle,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+        child: Row(
+          children: [
+            if (group == null)
+              Text(
+                localization.categories_ungrouped,
+                style: TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w600, color: muted),
+              )
+            else
+              Flexible(
+                child: components.Tag(
+                  id: group.id,
+                  text: group.name,
+                  color: category.color,
+                  isGroup: true,
+                  onTap: onTap,
+                  onDeleteTag: !isPicker && canManage
+                      ? (_) => _groupActionsDialog(context, category, group)
+                      : null,
+                ),
+              ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                section.tags.isEmpty && group != null
+                    ? localization.categories_groupEmpty
+                    : '${section.tags.length}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, color: muted),
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              members.isEmpty
-                  ? localization.categories_groupEmpty
-                  : members.join(', '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 12.5,
-                  color: context.homl.ink.withValues(alpha: 0.45)),
-            ),
-          ),
-        ],
+            if (section.tags.isNotEmpty)
+              AnimatedRotation(
+                turns: folded ? -0.25 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: Icon(Icons.expand_more,
+                    size: 20, color: context.homl.ink.withValues(alpha: 0.35)),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -557,8 +596,10 @@ void _groupActionsDialog(
   );
 }
 
-/// Confirms a group deletion: only the shortcut goes.
-void _deleteGroupDialog(BuildContext context, TagGroup group) {
+/// Confirms a group deletion: only the shortcut goes. [reason] replaces the
+/// explanation (the group losing its last tag).
+void _deleteGroupDialog(BuildContext context, TagGroup group,
+    {String? reason}) {
   var localization = AppLocalizations.of(context)!;
   final homeCubit = context.read<HomeCubit>();
 
@@ -566,7 +607,7 @@ void _deleteGroupDialog(BuildContext context, TagGroup group) {
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: Text(localization.categories_deleteGroupTitle(group.name)),
-      content: Text(localization.categories_deleteGroupInfo),
+      content: Text(reason ?? localization.categories_deleteGroupInfo),
       actions: [
         TextButton(
           child: Text(localization.global_cancel),
@@ -766,6 +807,19 @@ class _TagSheet extends StatelessWidget {
                         idParentTag: mainTag.id),
                   ),
                 ),
+                // The groups it belongs to, ticked here rather than from
+                // each group's dialog.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 2),
+                  child: Text(
+                    localization.categories_groups,
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: muted),
+                  ),
+                ),
+                _GroupToggles(category: category, tag: mainTag),
                 Divider(
                     height: 17,
                     indent: 20,
@@ -821,6 +875,83 @@ class _TagSheet extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// The groups of the category as chips in a tag's sheet, ticked for those
+/// holding the tag: a tap puts it in or takes it out (a full-state group
+/// update), and the last chip creates a group with the tag already in it.
+/// Taking out a group's last tag deletes the group, after asking: the
+/// server keeps no group without a tag.
+class _GroupToggles extends StatefulWidget {
+  final Category category;
+  final Tag tag;
+
+  const _GroupToggles({required this.category, required this.tag});
+
+  @override
+  State<_GroupToggles> createState() => _GroupTogglesState();
+}
+
+class _GroupTogglesState extends State<_GroupToggles> {
+  /// Taps sent and not answered yet, by group: shown at once, the
+  /// categories catch up when the write is done.
+  final Map<int, bool> _pending = {};
+
+  bool _holds(TagGroup group) =>
+      _pending[group.id] ?? group.members.contains(widget.tag.id);
+
+  Future<void> _toggle(TagGroup group, bool selected) async {
+    final category = widget.category;
+    // Members in the category's order, as the group dialog saves them.
+    final members = [
+      for (final tag in category.tags)
+        if (tag.idParentTag == null &&
+            (tag.id == widget.tag.id
+                ? selected
+                : group.members.contains(tag.id)))
+          tag.id
+    ];
+    if (members.isEmpty) {
+      _deleteGroupDialog(context, group,
+          reason: AppLocalizations.of(context)!
+              .categories_groupLastTag(widget.tag.tag));
+      return;
+    }
+
+    final homeCubit = context.read<HomeCubit>();
+    setState(() => _pending[group.id] = selected);
+    await homeCubit.updateTagGroup(group.id, group.name, members);
+    if (mounted) setState(() => _pending.remove(group.id));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    var localization = AppLocalizations.of(context)!;
+    final color = colorFromHex(widget.category.color);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final group in widget.category.groups)
+            FilterChip(
+              label: Text(group.name),
+              selected: _holds(group),
+              selectedColor: color.withValues(alpha: 0.45),
+              onSelected: (selected) => _toggle(group, selected),
+            ),
+          ActionChip(
+            avatar: const Icon(Icons.add, size: 16),
+            label: Text(localization.categories_newGroup),
+            onPressed: () => tagGroupDialog(context,
+                category: widget.category, initialMembers: {widget.tag.id}),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1430,9 +1561,12 @@ class _CategoryDialogState extends State<_CategoryDialog> {
 }
 
 /// Tag group create/edit dialog: a name and the main tags of [category] it
-/// stands for. Editing passes the [group].
+/// stands for. Editing passes the [group]; a new group can come with
+/// [initialMembers] ticked (the tag whose sheet it was created from).
 void tagGroupDialog(BuildContext context,
-    {required Category category, TagGroup? group}) {
+    {required Category category,
+    TagGroup? group,
+    Set<int> initialMembers = const {}}) {
   final homeCubit = context.read<HomeCubit>();
 
   showDialog<void>(
@@ -1440,6 +1574,7 @@ void tagGroupDialog(BuildContext context,
     builder: (_) => _TagGroupDialog(
       category: category,
       group: group,
+      initialMembers: initialMembers,
       // Every tag and group name of the account: typed in the same field as
       // the tags, a group named like one of them would be ambiguous there.
       takenNames: {
@@ -1459,6 +1594,7 @@ void tagGroupDialog(BuildContext context,
 class _TagGroupDialog extends StatefulWidget {
   final Category category;
   final TagGroup? group;
+  final Set<int> initialMembers;
 
   /// Normalized names the group cannot take.
   final Set<String> takenNames;
@@ -1467,6 +1603,7 @@ class _TagGroupDialog extends StatefulWidget {
   const _TagGroupDialog(
       {required this.category,
       required this.group,
+      this.initialMembers = const {},
       required this.takenNames,
       required this.onSubmit});
 
@@ -1478,7 +1615,10 @@ class _TagGroupDialogState extends State<_TagGroupDialog> {
   // Owned by the dialog state, like the other dialogs of this page.
   late final TextEditingController _controller =
       TextEditingController(text: widget.group?.name);
-  late final Set<int> _selected = {...?widget.group?.members};
+  late final Set<int> _selected = {
+    ...?widget.group?.members,
+    ...widget.initialMembers
+  };
 
   late final List<Tag> _mainTags =
       widget.category.tags.where((tag) => tag.idParentTag == null).toList();

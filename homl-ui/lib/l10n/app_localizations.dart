@@ -1606,6 +1606,18 @@ abstract class AppLocalizations {
   /// **'Only the group goes: its tags and their events stay.'**
   String get categories_deleteGroupInfo;
 
+  /// No description provided for @categories_ungrouped.
+  ///
+  /// In en, this message translates to:
+  /// **'No group'**
+  String get categories_ungrouped;
+
+  /// No description provided for @categories_groupLastTag.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag} is the last tag of this group: taking it out deletes the group.'**
+  String categories_groupLastTag(String tag);
+
   /// No description provided for @offline_title.
   ///
   /// In en, this message translates to:

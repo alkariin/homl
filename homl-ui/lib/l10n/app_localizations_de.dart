@@ -1045,6 +1045,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nur die Gruppe wird gelöscht: Ihre Tags und deren Ereignisse bleiben.';
 
   @override
+  String get categories_ungrouped => 'Ohne Gruppe';
+
+  @override
+  String categories_groupLastTag(String tag) {
+    return '$tag ist der letzte Tag dieser Gruppe: Ihn herauszunehmen löscht die Gruppe.';
+  }
+
+  @override
   String get offline_title => 'Offline';
 
   @override
