@@ -20,6 +20,7 @@ import 'package:homl/helpers/app_message.dart';
 import 'package:homl/helpers/categories.dart';
 import 'package:homl/helpers/colors.dart';
 import 'package:homl/helpers/date_tags.dart';
+import 'package:homl/helpers/event_search.dart' show normalizeTagName;
 import 'package:homl/helpers/local_usage.dart';
 import 'package:homl/helpers/server_reachability.dart';
 import 'package:rxdart/rxdart.dart';
@@ -337,6 +338,50 @@ class HomeCubit extends Cubit<HomeState> {
   /// category, keeping its name and synonym links.
   Future<void> moveTag(Tag tag, int idCategory) =>
       updateTag(tag.id, tag.tag, idCategory, idParentTag: tag.idParentTag);
+
+  /// Turns [tag] — a main tag or a synonym — into a synonym of [parent], a
+  /// main tag, moving it into [parent]'s category when it lives elsewhere.
+  /// Synonyms are one level deep and the backend refuses to make a synonym
+  /// of a tag that has some (homl-web/docs/tag-synonyms.md): [tag]'s own
+  /// synonyms are handed over to [parent] first, one update each, then [tag]
+  /// follows. A name already taken in [parent]'s category is checked here,
+  /// before anything moves, so a refusal never leaves the group halfway.
+  Future<void> makeSynonym(Tag tag, TagView parent) async {
+    final idCategory = parent.idCategory;
+    final followers = [
+      for (final category in state.categories)
+        ...category.tags.where((other) => other.idParentTag == tag.id),
+    ];
+    final moving = {tag.id, for (final follower in followers) follower.id};
+    final taken = {
+      for (final category in state.categories)
+        if (category.id == idCategory)
+          for (final other in category.tags)
+            if (!moving.contains(other.id)) normalizeTagName(other.tag),
+    };
+    if ([tag, ...followers]
+        .any((moved) => taken.contains(normalizeTagName(moved.tag)))) {
+      emit(state.copyWith(modal: AppMessage.tagNameConflict));
+      return;
+    }
+
+    try {
+      var queued = false;
+      for (final moved in [...followers, tag]) {
+        final outcome = await tagsRepository
+            .updateTag(moved.id, moved.tag, idCategory, idParentTag: parent.id);
+        queued |= outcome == WriteOutcome.queued;
+      }
+      // Event payloads embed the tags' category: refresh them too.
+      await refreshEvents();
+      await _refreshCategories();
+      _sayIfQueued(queued ? WriteOutcome.queued : WriteOutcome.sent);
+    } on TagNameConflictFailure {
+      emit(state.copyWith(modal: AppMessage.tagNameConflict));
+    } catch (_) {
+      emit(state.copyWith(modal: AppMessage.requestFailed));
+    }
+  }
 
   /// Creates a tag group of [members] (main tags of the category).
   Future<void> createTagGroup(

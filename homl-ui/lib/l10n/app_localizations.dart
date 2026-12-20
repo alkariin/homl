@@ -1330,6 +1330,48 @@ abstract class AppLocalizations {
   /// **'Move \"{tag}\" to'**
   String categories_moveTagTitle(String tag);
 
+  /// No description provided for @categories_makeSynonym.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it a synonym of…'**
+  String get categories_makeSynonym;
+
+  /// No description provided for @categories_makeSynonymPick.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{tag}\" becomes a synonym of'**
+  String categories_makeSynonymPick(String tag);
+
+  /// No description provided for @categories_makeSynonymTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make \"{tag}\" a synonym of \"{parent}\"?'**
+  String categories_makeSynonymTitle(String tag, String parent);
+
+  /// No description provided for @categories_makeSynonymInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching \"{parent}\" will also find the events tagged \"{tag}\".'**
+  String categories_makeSynonymInfo(String tag, String parent);
+
+  /// No description provided for @categories_makeSynonymMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'It moves to the {category} category.'**
+  String categories_makeSynonymMoves(String category);
+
+  /// No description provided for @categories_makeSynonymFollowers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Its synonym becomes a synonym of \"{parent}\" too.} other{Its {count} synonyms become synonyms of \"{parent}\" too.}}'**
+  String categories_makeSynonymFollowers(int count, String parent);
+
+  /// No description provided for @categories_makeSynonymConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it a synonym'**
+  String get categories_makeSynonymConfirm;
+
   /// No description provided for @categories_deleteTagTitle.
   ///
   /// In en, this message translates to:

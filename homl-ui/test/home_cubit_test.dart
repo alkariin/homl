@@ -409,6 +409,73 @@ void main() {
     await cubit.close();
   });
 
+  group('makeSynonym', () {
+    final synonymCategories = [
+      Category(
+          id: 2,
+          category: 'Persons',
+          color: '#aecbfa',
+          isLocked: false,
+          tags: [
+            Tag(id: 21, tag: 'Mum', idCategory: 2),
+            Tag(id: 22, tag: 'Mother', idCategory: 2),
+          ]),
+      Category(id: 3, category: 'Others', color: '#999', isLocked: true, tags: [
+        Tag(id: 31, tag: 'Mom', idCategory: 3),
+        Tag(id: 32, tag: 'Mommy', idCategory: 3, idParentTag: 31),
+        Tag(id: 33, tag: 'Mother', idCategory: 3),
+      ]),
+    ];
+
+    Future<HomeCubit> loaded() async {
+      when(() => eventsRepository.getCachedEvents())
+          .thenAnswer((_) async => []);
+      when(() => eventsRepository.getEvents()).thenAnswer((_) async => []);
+      when(() => categoriesRepository.getCachedCategories())
+          .thenAnswer((_) async => synonymCategories);
+      when(() => categoriesRepository.getCategories())
+          .thenAnswer((_) async => synonymCategories);
+      when(() => tagsRepository.updateTag(any(), any(), any(),
+              idParentTag: any(named: 'idParentTag')))
+          .thenAnswer((_) async => WriteOutcome.sent);
+      final cubit = buildCubit();
+      await expectLater(cubit.stream,
+          emitsThrough(predicate<HomeState>((s) => s.initialized)));
+      return cubit;
+    }
+
+    test('hands the tag\'s own synonyms over first, then moves the tag',
+        () async {
+      final cubit = await loaded();
+
+      await cubit.makeSynonym(Tag(id: 31, tag: 'Mom', idCategory: 3),
+          const TagView(21, '#aecbfa', 'Mum', 2));
+
+      // A synonym cannot have synonyms: Mommy goes to Mum before Mom does.
+      verifyInOrder([
+        () => tagsRepository.updateTag(32, 'Mommy', 2, idParentTag: 21),
+        () => tagsRepository.updateTag(31, 'Mom', 2, idParentTag: 21),
+      ]);
+      expect(cubit.state.modal, isNull);
+
+      await cubit.close();
+    });
+
+    test('a name taken in the new category moves nothing', () async {
+      final cubit = await loaded();
+
+      // "Mother" already lives in Persons.
+      await cubit.makeSynonym(Tag(id: 33, tag: 'Mother', idCategory: 3),
+          const TagView(21, '#aecbfa', 'Mum', 2));
+
+      expect(cubit.state.modal, AppMessage.tagNameConflict);
+      verifyNever(() => tagsRepository.updateTag(any(), any(), any(),
+          idParentTag: any(named: 'idParentTag')));
+
+      await cubit.close();
+    });
+  });
+
   test('any other tag failure stays the generic error', () async {
     stubInitialLoad();
     when(() => tagsRepository.updateTag(any(), any(), any(),

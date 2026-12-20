@@ -231,6 +231,96 @@ void main() {
     verify(() => tagsRepository.updateTag(3, 'Foot', 2)).called(1);
   });
 
+  group('making a tag a synonym of another', () {
+    setUp(() {
+      when(() => tagsRepository.updateTag(any(), any(), any(),
+              idParentTag: any(named: 'idParentTag')))
+          .thenAnswer((_) async => WriteOutcome.sent);
+    });
+
+    testWidgets('picks the main tag, says what changes, then moves it',
+        (tester) async {
+      await tester.pumpWidget(wrap());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Others'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fondue'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Make it a synonym of…'));
+      await tester.pumpAndSettle();
+
+      // The picker: every main tag but its own, Dates left out.
+      expect(find.text('"Fondue" becomes a synonym of'), findsOneWidget);
+      await tester.tap(find.text('Hobbies').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Football').last);
+      await tester.pumpAndSettle();
+
+      expect(
+          find.text('Make "Fondue" a synonym of "Football"?'), findsOneWidget);
+      expect(
+          find.text(
+              'Searching "Football" will also find the events tagged "Fondue".'),
+          findsOneWidget);
+      expect(find.text('It moves to the Hobbies category.'), findsOneWidget);
+
+      await tester.tap(find.text('Make it a synonym'));
+      await tester.pumpAndSettle();
+
+      verify(() => tagsRepository.updateTag(4, 'Fondue', 2, idParentTag: 2))
+          .called(1);
+    });
+
+    testWidgets('a tag with synonyms takes them along', (tester) async {
+      await tester.pumpWidget(wrap());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Hobbies'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Football'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Make it a synonym of…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Others').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fondue').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Its synonym becomes a synonym of "Fondue" too.'),
+          findsOneWidget);
+
+      await tester.tap(find.text('Make it a synonym'));
+      await tester.pumpAndSettle();
+
+      verifyInOrder([
+        () => tagsRepository.updateTag(3, 'Foot', 3, idParentTag: 4),
+        () => tagsRepository.updateTag(2, 'Football', 3, idParentTag: 4),
+      ]);
+    });
+
+    testWidgets('cancelling moves nothing', (tester) async {
+      await tester.pumpWidget(wrap());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Others'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fondue'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Make it a synonym of…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hobbies').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Football').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => tagsRepository.updateTag(any(), any(), any(),
+          idParentTag: any(named: 'idParentTag')));
+    });
+  });
+
   testWidgets('picker mode selects on tap instead of opening the menu',
       (tester) async {
     TagView? selected;

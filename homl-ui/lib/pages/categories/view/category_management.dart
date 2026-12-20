@@ -45,10 +45,15 @@ class CategoryManagementBody extends StatelessWidget {
   /// [showTagPickerSheet]). Searching by month or year stays fair game.
   final bool showDates;
 
+  /// Picker mode: tags not to offer (the one being made a synonym). A
+  /// category left without any tag to pick is not listed.
+  final Set<int> excludeTagIds;
+
   const CategoryManagementBody(
       {this.onTagSelected,
       this.onGroupSelected,
       this.showDates = true,
+      this.excludeTagIds = const {},
       super.key});
 
   @override
@@ -63,10 +68,15 @@ class CategoryManagementBody extends StatelessWidget {
             .where((category) =>
                 category.kind != CategoryKind.other || category.tags.isNotEmpty)
             .where((category) => showDates || !isDateCategory(category))
+            .where((category) =>
+                excludeTagIds.isEmpty ||
+                category.tags.any((tag) =>
+                    tag.idParentTag == null && !excludeTagIds.contains(tag.id)))
             .map((category) => _CategoryTile(
                 category: category,
                 onTagSelected: onTagSelected,
-                onGroupSelected: onGroupSelected))
+                onGroupSelected: onGroupSelected,
+                excludeTagIds: excludeTagIds))
             .toList(),
       );
     });
@@ -76,10 +86,15 @@ class CategoryManagementBody extends StatelessWidget {
 /// Bottom sheet with the categories in picker mode: tapping a tag hands it
 /// to [onTagSelected] and closes the sheet. [showDates] hides the Dates
 /// category when picking one would be meaningless — see
-/// [CategoryManagementBody.showDates].
+/// [CategoryManagementBody.showDates]. [title] replaces "Pick a tag"; with
+/// [offerGroups] false only single tags are offered, never one of
+/// [excludeTagIds].
 void showTagPickerSheet(BuildContext context,
     {required void Function(TagView tag) onTagSelected,
-    bool showDates = true}) {
+    bool showDates = true,
+    String? title,
+    bool offerGroups = true,
+    Set<int> excludeTagIds = const {}}) {
   final homeCubit = context.read<HomeCubit>();
 
   showModalBottomSheet<void>(
@@ -97,23 +112,26 @@ void showTagPickerSheet(BuildContext context,
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
             child: Text(
-              AppLocalizations.of(sheetContext)!.categories_pickTag,
+              title ?? AppLocalizations.of(sheetContext)!.categories_pickTag,
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
           ),
           Flexible(
             child: CategoryManagementBody(
               showDates: showDates,
+              excludeTagIds: excludeTagIds,
               onTagSelected: (tag) {
                 Navigator.pop(sheetContext);
                 onTagSelected(tag);
               },
               // A group stands for its tags: each one is handed over, as if
               // picked one by one.
-              onGroupSelected: (tags) {
-                Navigator.pop(sheetContext);
-                tags.forEach(onTagSelected);
-              },
+              onGroupSelected: offerGroups
+                  ? (tags) {
+                      Navigator.pop(sheetContext);
+                      tags.forEach(onTagSelected);
+                    }
+                  : null,
             ),
           ),
         ],
@@ -129,11 +147,13 @@ class _CategoryTile extends StatefulWidget {
   final Category category;
   final void Function(TagView tag)? onTagSelected;
   final void Function(List<TagView> tags)? onGroupSelected;
+  final Set<int> excludeTagIds;
 
   const _CategoryTile(
       {required this.category,
       required this.onTagSelected,
-      required this.onGroupSelected});
+      required this.onGroupSelected,
+      this.excludeTagIds = const {}});
 
   @override
   State<_CategoryTile> createState() => _CategoryTileState();
@@ -149,8 +169,10 @@ class _CategoryTileState extends State<_CategoryTile> {
     final category = widget.category;
     final onTagSelected = widget.onTagSelected;
     final isPicker = onTagSelected != null;
-    final mainTags =
-        category.tags.where((tag) => tag.idParentTag == null).toList();
+    final mainTags = category.tags
+        .where((tag) =>
+            tag.idParentTag == null && !widget.excludeTagIds.contains(tag.id))
+        .toList();
     // The picker offers a group only when it can hand its tags over.
     final groups = isPicker && widget.onGroupSelected == null
         ? const <TagGroup>[]
@@ -775,6 +797,16 @@ class _TagSheet extends StatelessWidget {
                 ),
                 ListTile(
                   contentPadding: padding,
+                  leading:
+                      FaIcon(FontAwesomeIcons.link, size: 14, color: iconColor),
+                  title: Text(localization.categories_makeSynonym),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _makeSynonymDialog(chipContext, mainTag);
+                  },
+                ),
+                ListTile(
+                  contentPadding: padding,
                   leading: FaIcon(FontAwesomeIcons.trash,
                       size: 14, color: Colors.red.shade400),
                   title: Text(localization.categories_deleteTag,
@@ -794,8 +826,8 @@ class _TagSheet extends StatelessWidget {
 }
 
 /// A synonym in the tag sheet. A tap opens its menu: rename it, detach it
-/// from its main tag, or delete it (after a confirmation: its events
-/// migrate to the main tag).
+/// from its main tag, make it a synonym of another tag, or delete it (after
+/// a confirmation: its events migrate to the main tag).
 class _SynonymTile extends StatelessWidget {
   final Category category;
   final Tag mainTag;
@@ -832,7 +864,7 @@ class _SynonymTile extends StatelessWidget {
             children: [
               FaIcon(icon, size: 14, color: color ?? ink),
               const SizedBox(width: 12),
-              Text(label, style: TextStyle(color: color)),
+              Flexible(child: Text(label, style: TextStyle(color: color))),
             ],
           ),
         );
@@ -852,6 +884,8 @@ class _SynonymTile extends StatelessWidget {
             );
           case 'detach':
             homeCubit.updateTag(synonym.id, synonym.tag, category.id);
+          case 'synonymOf':
+            _makeSynonymDialog(context, synonym);
           case 'delete':
             _deleteSynonymDialog(context, synonym, mainTag.tag);
         }
@@ -861,6 +895,8 @@ class _SynonymTile extends StatelessWidget {
             localization.categories_renameSynonym),
         item('detach', FontAwesomeIcons.linkSlash,
             localization.categories_detachSynonym),
+        item('synonymOf', FontAwesomeIcons.link,
+            localization.categories_makeSynonym),
         item('delete', FontAwesomeIcons.trash, localization.global_delete,
             color: Colors.red.shade400),
       ],
@@ -962,6 +998,76 @@ void _moveTagDialog(BuildContext context, Category category, Tag mainTag) {
     excludeCategoryId: category.id,
     onPicked: (target) => homeCubit.moveTag(mainTag, target.id),
   );
+}
+
+/// Picks the main tag [tag] becomes a synonym of — in any category but
+/// Dates, never itself nor its current main tag — then confirms with what
+/// changes: what a search finds, the category it moves to, the synonyms it
+/// takes along (see [HomeCubit.makeSynonym]).
+void _makeSynonymDialog(BuildContext context, Tag tag) {
+  final localization = AppLocalizations.of(context)!;
+
+  showTagPickerSheet(
+    context,
+    title: localization.categories_makeSynonymPick(tag.tag),
+    showDates: false,
+    offerGroups: false,
+    excludeTagIds: {tag.id, if (tag.idParentTag != null) tag.idParentTag!},
+    onTagSelected: (parent) {
+      if (context.mounted) _confirmMakeSynonym(context, tag, parent);
+    },
+  );
+}
+
+Future<void> _confirmMakeSynonym(
+    BuildContext context, Tag tag, TagView parent) async {
+  final localization = AppLocalizations.of(context)!;
+  final homeCubit = context.read<HomeCubit>();
+  final categories = homeCubit.state.categories;
+  final followers = [
+    for (final category in categories)
+      ...category.tags.where((other) => other.idParentTag == tag.id),
+  ];
+  final target =
+      categories.where((category) => category.id == parent.idCategory);
+  final moves = tag.idCategory != parent.idCategory && target.isNotEmpty;
+
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(
+          localization.categories_makeSynonymTitle(tag.tag, parent.tagName)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+              localization.categories_makeSynonymInfo(tag.tag, parent.tagName)),
+          if (moves) ...[
+            const SizedBox(height: 8),
+            Text(localization.categories_makeSynonymMoves(
+                localizedCategoryName(target.first, localization))),
+          ],
+          if (followers.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(localization.categories_makeSynonymFollowers(
+                followers.length, parent.tagName)),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          child: Text(localization.global_cancel),
+          onPressed: () => Navigator.pop(dialogContext, false),
+        ),
+        TextButton(
+          child: Text(localization.categories_makeSynonymConfirm),
+          onPressed: () => Navigator.pop(dialogContext, true),
+        ),
+      ],
+    ),
+  );
+  if (confirmed == true) await homeCubit.makeSynonym(tag, parent);
 }
 
 /// Confirms a main tag deletion: shows how many events use the synonym group
