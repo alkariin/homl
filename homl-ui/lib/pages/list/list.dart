@@ -26,6 +26,7 @@ import 'package:homl/pages/list/view/activity_calendar.dart';
 import 'package:homl/pages/list/view/event_detail_sheet.dart';
 import 'package:homl/pages/list/view/event_feed.dart';
 import 'package:homl/pages/list/view/feed_scroll_view.dart';
+import 'package:homl/pages/list/view/group_mode_pill.dart';
 import 'package:homl/pages/list/view/last_time_summary.dart';
 import 'package:homl/pages/list/view/on_this_day_strip.dart';
 import 'package:homl/pages/list/view/ongoing_panel.dart';
@@ -50,6 +51,20 @@ class ListPage extends StatelessWidget {
   /// the field knows it is chipped and a tap hands it back for removal. A
   /// term naming a tag wears that tag; any other one is printed in quotes.
   static TagChipData _chipOf(SearchTerm term, HomeState home, String locale) {
+    // A group naming no group anymore falls back to a tag or a text, as it
+    // searches (see searchEvents).
+    final members = term.group
+        ? groupMemberNames(home.categories, term.text)
+        : const <String>[];
+    if (members.isNotEmpty) {
+      final first = home.allTagsMap[members.first];
+      return TagChipData(
+          id: -1,
+          name: term.typed,
+          color: first?.color,
+          members: members,
+          excluded: term.exclude);
+    }
     final tag = home.allTagsMap[term.tagName];
     if (tag != null) {
       return TagChipData(
@@ -66,6 +81,13 @@ class ListPage extends StatelessWidget {
         color: _textChipColor,
         excluded: term.exclude);
   }
+
+  /// The search term [chip] stands for, if it is still set.
+  static SearchTerm? _termOf(List<SearchTerm> terms, TagChipData chip) => terms
+      .where((term) =>
+          term.typed == chip.name &&
+          (term.group && chip.isGroup || !chip.isGroup))
+      .firstOrNull;
 
   /// "Mar 3, 2019 – Aug 12, 2021", or the one day.
   static String _rangeLabel(DayRange range, String locale) {
@@ -157,10 +179,11 @@ class ListPage extends StatelessWidget {
             ? null
             : searchEvents(homeState.events, homeState.categories,
                 terms: listState.terms, today: today);
-        // In the color of the first tag asked for in a real category.
+        // In the color of the first tag asked for in a real category (a
+        // group's first tag).
         String? activityColor;
-        for (final term in listState.terms) {
-          final view = term.exclude ? null : homeState.allTagsMap[term.tagName];
+        for (final name in listState.chosenTagNames(homeState.categories)) {
+          final view = homeState.allTagsMap[name];
           if (view != null && !otherCategoryIds.contains(view.idCategory)) {
             activityColor = view.color;
             break;
@@ -264,18 +287,28 @@ class ListPage extends StatelessWidget {
                         otherCategoryIds.contains(tagView.idCategory)
                             ? null
                             : tagView.color)),
-                // A group adds each of its tags as a filter: the events
-                // carrying them all.
+                // A group is one filter: the events carrying one of its
+                // tags, or all of them once its pill is switched.
                 ...tagGroupSuggestions(homeState.categories),
               ],
               onAddTag: (typed) =>
                   context.read<ListCubit>().addTypedTerm(typed),
+              onAddGroup: (typed) => context.read<ListCubit>().addGroup(typed),
               onRemoveTag: (chip) {
                 final cubit = context.read<ListCubit>();
-                final term = cubit.state.terms
-                    .where((term) => term.typed == chip.name)
-                    .firstOrNull;
+                final term = _termOf(cubit.state.terms, chip);
                 if (term != null) cubit.removeTerm(term);
+              },
+              // An included group says whether it asks for one of its tags
+              // or all; a tap on the pill switches.
+              chipTrailing: (chip) {
+                final term = _termOf(listState.terms, chip);
+                if (term == null || !chip.isGroup || term.exclude) return null;
+                return GroupModePill(
+                  all: term.all,
+                  color: chip.color,
+                  onTap: () => context.read<ListCubit>().toggleGroupAll(term),
+                );
               },
               // The button next to the field browses the categories; a
               // tap on a tag inserts it as a search filter.
@@ -284,6 +317,8 @@ class ListPage extends StatelessWidget {
                 context,
                 onTagSelected: (tag) =>
                     context.read<ListCubit>().addTag(tag.tagName),
+                onGroupSelected: (group) =>
+                    context.read<ListCubit>().addGroup(group.name),
               ),
               // The app bar mark follows the tag being typed, then the
               // filters already chosen.

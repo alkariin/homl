@@ -11,6 +11,7 @@ import 'package:homl/components/tag.dart' as components;
 import 'package:homl/data/models/category.dart';
 import 'package:homl/data/models/event.dart';
 import 'package:homl/data/models/tag.dart';
+import 'package:homl/data/models/tag_group.dart';
 import 'package:homl/data/sync/offline_writes.dart';
 import 'package:homl/helpers/event_search.dart';
 import 'package:homl/helpers/localizations.dart';
@@ -19,6 +20,7 @@ import 'package:homl/pages/home/bloc/home_cubit.dart';
 import 'package:homl/pages/list/bloc/list_cubit.dart';
 import 'package:homl/pages/list/list.dart';
 import 'package:homl/pages/list/view/event_feed.dart';
+import 'package:homl/pages/list/view/group_mode_pill.dart';
 import 'package:homl/pages/list/view/activity_calendar.dart';
 import 'package:homl/pages/list/view/last_time_summary.dart';
 import 'package:homl/pages/list/view/on_this_day_strip.dart';
@@ -128,6 +130,103 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Event 1'), findsOneWidget);
+  });
+
+  group('a tag group in the search', () {
+    final persons = [
+      Category(
+          id: 3,
+          category: 'Persons',
+          color: '#60ccff',
+          isLocked: false,
+          kind: CategoryKind.person,
+          tags: [
+            Tag(id: 10, tag: 'Alice', idCategory: 3),
+            Tag(id: 11, tag: 'Bob', idCategory: 3),
+          ],
+          groups: [
+            TagGroup(id: 5, name: 'Family', members: [10, 11])
+          ]),
+      ...categories,
+    ];
+    final alice = persons.first.tags[0];
+    final bob = persons.first.tags[1];
+
+    testWidgets('is one chip, with one of its tags, then all of them',
+        (tester) async {
+      await pumpPage(
+          tester,
+          [
+            eventOn(1, DateTime(2001, 3, 1), [alice]),
+            eventOn(2, DateTime(2001, 2, 1), [alice, bob]),
+            eventOn(3, DateTime(2001, 1, 1), [dentist]),
+          ],
+          withCategories: persons);
+
+      await tester.enterText(find.byType(TextField), 'fam');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Family'));
+      await tester.pumpAndSettle();
+
+      expect(listCubit.state.terms, [const SearchTerm('Family', group: true)]);
+      final chip = tester.widget<components.Tag>(
+          find.widgetWithText(components.Tag, 'Family'));
+      expect(chip.isGroup, isTrue);
+      expect(chip.color, '#60ccff');
+      expect(find.text('Event 1'), findsOneWidget);
+      expect(find.text('Event 2'), findsOneWidget);
+      expect(find.text('Event 3'), findsNothing);
+
+      // The pill switches to all of its tags.
+      expect(find.text('any'), findsOneWidget);
+      await tester.tap(find.byType(GroupModePill));
+      await tester.pumpAndSettle();
+      expect(find.text('all'), findsOneWidget);
+      expect(find.text('Event 1'), findsNothing);
+      expect(find.text('Event 2'), findsOneWidget);
+
+      // The chip still removes the filter.
+      await tester.tap(find.widgetWithText(components.Tag, 'Family'));
+      await tester.pumpAndSettle();
+      expect(listCubit.state.terms, isEmpty);
+      expect(find.byType(GroupModePill), findsNothing);
+    });
+
+    testWidgets('excluded, has no pill', (tester) async {
+      await pumpPage(
+          tester,
+          [
+            eventOn(3, DateTime(2001, 1, 1), [dentist])
+          ],
+          withCategories: persons);
+
+      await tester.enterText(find.byType(TextField), '-family');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(listCubit.state.terms,
+          [const SearchTerm('Family', group: true, exclude: true)]);
+      expect(find.byType(GroupModePill), findsNothing);
+      expect(find.text('Event 3'), findsOneWidget);
+    });
+
+    testWidgets('picked in the sheet, is one filter too', (tester) async {
+      await pumpPage(
+          tester,
+          [
+            eventOn(3, DateTime(2001, 1, 1), [dentist])
+          ],
+          withCategories: persons);
+
+      await tester.tap(find.byTooltip('Browse tags'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Persons'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(components.Tag, 'Family'));
+      await tester.pumpAndSettle();
+
+      expect(listCubit.state.terms, [const SearchTerm('Family', group: true)]);
+    });
   });
 
   group('the Ongoing panel', () {

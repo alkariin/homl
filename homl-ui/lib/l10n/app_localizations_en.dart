@@ -604,6 +604,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get list_eventUpdated => 'Event updated';
 
   @override
+  String get list_groupAny => 'any';
+
+  @override
+  String get list_groupAll => 'all';
+
+  @override
+  String get list_groupAnyTooltip =>
+      'Events with at least one of its tags. Tap for all of them.';
+
+  @override
+  String get list_groupAllTooltip =>
+      'Events with all of its tags. Tap for at least one.';
+
+  @override
   String get list_onThisDay => 'On this day';
 
   @override
@@ -1005,7 +1019,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categories_groupHint =>
-      'Typing the group\'s name adds all its tags at once.';
+      'Typing its name adds all its tags to an event, and searches for the events with at least one of them.';
 
   @override
   String get categories_groupMembers => 'Tags of the group';

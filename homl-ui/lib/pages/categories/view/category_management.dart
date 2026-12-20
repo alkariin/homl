@@ -36,9 +36,9 @@ bool isDateCategory(Category category) =>
 class CategoryManagementBody extends StatelessWidget {
   final void Function(TagView tag)? onTagSelected;
 
-  /// Picker mode: the tags of the tapped group. The groups are left out of
-  /// the picker when null.
-  final void Function(List<TagView> tags)? onGroupSelected;
+  /// Picker mode: the tapped group, and its tags. A group chip does nothing
+  /// in the picker when null.
+  final void Function(TagGroup group, List<TagView> tags)? onGroupSelected;
 
   /// Lists the Dates category too. False where picking one makes no sense:
   /// an event's date tags come from its period, never from the picker (see
@@ -88,9 +88,11 @@ class CategoryManagementBody extends StatelessWidget {
 /// category when picking one would be meaningless — see
 /// [CategoryManagementBody.showDates]. [title] replaces "Pick a tag"; with
 /// [offerGroups] false only single tags are offered, never one of
-/// [excludeTagIds].
+/// [excludeTagIds]. A tapped group goes to [onGroupSelected] (the search,
+/// which takes it whole), or else its tags to [onTagSelected], one by one.
 void showTagPickerSheet(BuildContext context,
     {required void Function(TagView tag) onTagSelected,
+    void Function(TagGroup group)? onGroupSelected,
     bool showDates = true,
     String? title,
     bool offerGroups = true,
@@ -124,12 +126,16 @@ void showTagPickerSheet(BuildContext context,
                 Navigator.pop(sheetContext);
                 onTagSelected(tag);
               },
-              // A group stands for its tags: each one is handed over, as if
-              // picked one by one.
+              // Taken whole where the caller wants it; otherwise a group
+              // stands for its tags, each handed over as if picked alone.
               onGroupSelected: offerGroups
-                  ? (tags) {
+                  ? (group, tags) {
                       Navigator.pop(sheetContext);
-                      tags.forEach(onTagSelected);
+                      if (onGroupSelected != null) {
+                        onGroupSelected(group);
+                      } else {
+                        tags.forEach(onTagSelected);
+                      }
                     }
                   : null,
             ),
@@ -146,7 +152,7 @@ void showTagPickerSheet(BuildContext context,
 class _CategoryTile extends StatefulWidget {
   final Category category;
   final void Function(TagView tag)? onTagSelected;
-  final void Function(List<TagView> tags)? onGroupSelected;
+  final void Function(TagGroup group, List<TagView> tags)? onGroupSelected;
   final Set<int> excludeTagIds;
 
   const _CategoryTile(
@@ -476,8 +482,8 @@ class _SectionHeading extends StatelessWidget {
   final bool canManage;
   final bool isPicker;
 
-  /// Picker mode: takes the group's tags. Null in a picker of single tags.
-  final void Function(List<TagView> tags)? onGroupSelected;
+  /// Picker mode: takes the group. Null in a picker of single tags.
+  final void Function(TagGroup group, List<TagView> tags)? onGroupSelected;
   final VoidCallback onToggle;
 
   const _SectionHeading(
@@ -510,7 +516,7 @@ class _SectionHeading extends StatelessWidget {
     } else if (isPicker) {
       onTap = onGroupSelected == null || section.tags.isEmpty
           ? null
-          : () => onGroupSelected(_memberViews());
+          : () => onGroupSelected(group, _memberViews());
     } else {
       onTap = canManage
           ? () => _groupActionsDialog(context, category, group)

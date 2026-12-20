@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:homl/data/models/category.dart';
 import 'package:homl/data/models/event.dart';
 import 'package:homl/data/models/tag.dart';
+import 'package:homl/data/models/tag_group.dart';
 import 'package:homl/helpers/event_search.dart';
 
 Tag tag(int id, String name, {int? parent}) =>
@@ -252,6 +253,80 @@ void main() {
                 range: DayRange(DateTime(2019, 1, 1), DateTime(2021, 12, 31))),
             [tagged]);
       });
+    });
+  });
+
+  group('a tag group term', () {
+    final alice = tag(10, 'Alice');
+    final ali = tag(11, 'Ali', parent: 10);
+    final bob = tag(12, 'Bob');
+    final carol = tag(13, 'Carol');
+    final persons = Category(
+        id: 1,
+        category: 'Persons',
+        color: '#fff',
+        isLocked: false,
+        tags: [
+          alice,
+          ali,
+          bob,
+          carol
+        ],
+        groups: [
+          // A member deleted meanwhile is ignored.
+          TagGroup(id: 5, name: 'Family', members: [10, 12, 99]),
+          TagGroup(id: 6, name: 'Gone', members: []),
+        ]);
+    final withAlias = event(1, [ali]);
+    final withBob = event(2, [bob]);
+    final withBoth = event(3, [alice, bob]);
+    final withCarol = event(4, [carol]);
+    final all = [withAlias, withBob, withBoth, withCarol];
+
+    List<Event> search(List<SearchTerm> terms) =>
+        searchEvents(all, [persons], terms: terms, today: DateTime(2026));
+
+    test('finds the events with at least one of its tags', () {
+      expect(search([const SearchTerm('family', group: true)]),
+          [withAlias, withBob, withBoth]);
+    });
+
+    test('or all of them', () {
+      expect(search([const SearchTerm('Family', group: true, all: true)]),
+          [withBoth]);
+    });
+
+    test('excluded, keeps the events with none of them', () {
+      for (final all in [false, true]) {
+        expect(
+            search(
+                [SearchTerm('Family', group: true, exclude: true, all: all)]),
+            [withCarol]);
+      }
+    });
+
+    test('a group without tags finds nothing', () {
+      expect(search([const SearchTerm('Gone', group: true)]), isEmpty);
+      expect(
+          search([const SearchTerm('Gone', group: true, all: true)]), isEmpty);
+    });
+
+    test('naming no group anymore, falls back to a tag or a text', () {
+      expect(search([const SearchTerm('Carol', group: true)]), [withCarol]);
+    });
+
+    test('the member names follow the categories, for the chip', () {
+      expect(groupMemberNames([persons], 'FAMILY'), ['Alice', 'Bob']);
+      expect(groupMemberIds([persons], 'Nobody'), isNull);
+    });
+
+    test('stays apart from the tag of the same name', () {
+      expect(const SearchTerm('Bob').sameAs(const SearchTerm('bob')), isTrue);
+      expect(
+          const SearchTerm('Bob').sameAs(const SearchTerm('Bob', group: true)),
+          isFalse);
+      expect(const SearchTerm('Family', group: true).toggledAll(),
+          const SearchTerm('Family', group: true, all: true));
     });
   });
 }

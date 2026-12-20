@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:homl/data/models/category.dart';
 import 'package:homl/data/models/event.dart';
 import 'package:homl/data/models/tag.dart';
+import 'package:homl/data/models/tag_group.dart';
 import 'package:homl/helpers/event_search.dart';
 import 'package:homl/pages/home/bloc/home_cubit.dart';
 import 'package:homl/pages/list/bloc/list_cubit.dart';
@@ -73,7 +74,7 @@ void main() {
 
     // The synonym group matches, and the mark gets the stored casing.
     expect(cubit.state.terms, [const SearchTerm('foot')]);
-    expect(cubit.state.chosenTagNames, ['Foot']);
+    expect(cubit.state.chosenTagNames(homeCubit.state.categories), ['Foot']);
     expect(cubit.state.events, [football, foot]);
 
     cubit.removeTerm(const SearchTerm('foot'));
@@ -112,7 +113,7 @@ void main() {
     ]);
     expect(cubit.state.events, [football, foot]);
     // An excluded tag is no tag the mark wears.
-    expect(cubit.state.chosenTagNames, ['Foot']);
+    expect(cubit.state.chosenTagNames(homeCubit.state.categories), ['Foot']);
 
     // A tag picked in the sheet asks for it again.
     cubit.addTag('Movie Night');
@@ -130,7 +131,8 @@ void main() {
     cubit.addTypedTerm('"football"');
 
     expect(cubit.state.terms, hasLength(2));
-    expect(cubit.state.chosenTagNames, ['Football']);
+    expect(
+        cubit.state.chosenTagNames(homeCubit.state.categories), ['Football']);
   });
 
   test('a picked tag is taken as it is named', () {
@@ -144,6 +146,42 @@ void main() {
     cubit.addTypedTerm('-');
 
     expect(cubit.state.terms, [const SearchTerm('-Odd')]);
+  });
+
+  test('a group is one filter, one of its tags then all of them', () {
+    final grouped = [
+      Category(id: 1, category: 'Others', color: '#fff', isLocked: true, tags: [
+        tag(1, 'Football'),
+        tag(2, 'Foot', parent: 1),
+        tag(3, 'Movie Night'),
+      ], groups: [
+        TagGroup(id: 5, name: 'Weekend', members: [1, 3])
+      ]),
+    ];
+    final both = event(4, [tag(2, 'Foot', parent: 1), tag(3, 'Movie Night')]);
+    homeCubit = MockHomeCubit();
+    whenListen(homeCubit, const Stream<HomeState>.empty(),
+        initialState: loadedState()
+            .copyWith(events: [football, movie, both], categories: grouped));
+
+    final cubit = ListCubit(homeCubit);
+    cubit.addGroup('weekend');
+
+    expect(cubit.state.terms, [const SearchTerm('weekend', group: true)]);
+    expect(cubit.state.events, [football, movie, both]);
+    // The mark wears the group's first tag.
+    expect(cubit.state.chosenTagNames(grouped), ['Football']);
+
+    cubit.toggleGroupAll(cubit.state.terms.single);
+    expect(cubit.state.terms.single.all, isTrue);
+    expect(cubit.state.events, [both]);
+
+    // Picked again behind a '-', it turns over in place.
+    cubit.addGroup('-Weekend');
+    expect(cubit.state.terms,
+        [const SearchTerm('Weekend', group: true, exclude: true)]);
+    expect(cubit.state.events, isEmpty);
+    expect(cubit.state.chosenTagNames(grouped), isEmpty);
   });
 
   test('a range narrows the search, a new one replaces it', () {

@@ -268,6 +268,10 @@
   "list_deleteEventTitle": "Delete event?",
   "list_deleteEventInfo": "This event and its description will be permanently deleted.",
   "list_eventUpdated": "Event updated",
+  "list_groupAny": "any",
+  "list_groupAll": "all",
+  "list_groupAnyTooltip": "Events with at least one of its tags. Tap for all of them.",
+  "list_groupAllTooltip": "Events with all of its tags. Tap for at least one.",
   "list_onThisDay": "On this day",
   "@list_onThisDay": {
     "description": "Title of the strip of events that started on today's date in earlier years."
@@ -521,7 +525,7 @@
   "categories_newGroup": "New group",
   "categories_editGroup": "Edit group",
   "categories_deleteGroup": "Delete group",
-  "categories_groupHint": "Typing the group's name adds all its tags at once.",
+  "categories_groupHint": "Typing its name adds all its tags to an event, and searches for the events with at least one of them.",
   "categories_groupMembers": "Tags of the group",
   "categories_groupNeedsMembers": "Pick at least one tag.",
   "categories_groupNameTaken": "A tag or a group already has this name.",

@@ -477,15 +477,24 @@ linked to an event (`homl-web/docs/tag-groups.md`). In the app:
 - both tag inputs suggest the groups next to the tags (`tagGroupSuggestions`
   in `lib/helpers/tag_groups.dart`): the chip of the group, with the tags it
   adds named on the right instead of a category. Picking it — a tap, or the
-  name typed in full then enter — adds its tags that are not chipped yet, and
-  a group with nothing left to add is no longer offered. On the Insert tab the
-  event gets the tags; on the Search tab each tag becomes a filter, so the
-  search keeps its AND semantics and finds the events carrying them all —
-  typed behind a `-` (`-Family`), each tag is excluded instead. When
-  a tag and a group share a name, enter adds the tag (what was typed) and the
-  group stays one tap away in the dropdown;
-- the picker sheet lists the groups too: tapping one hands its tags over, as
-  if they were picked one by one, and closes the sheet once;
+  name typed in full then enter — works per tab. On the **Insert tab** it
+  adds its tags that are not chipped yet (a group with nothing left to add is
+  no longer offered): the event gets the tags. On the **Search tab** the
+  group is **one filter** (`TagInput.onAddGroup`, a `SearchTerm` with
+  `group`): its chip wears the stack icon, and finds the events carrying
+  **at least one** of its tags (through their synonyms). The pill next to it
+  (`GroupModePill`, "any") switches to **all** of them, and back; the chip
+  itself still removes the filter, like any chip. Typed behind a `-`
+  (`-Family`) it keeps the events carrying none of them, without a pill. The
+  group is resolved at search time (`groupMemberIds` in
+  `lib/helpers/event_search.dart`), so a member added later counts at once;
+  a group deleted meanwhile falls back to a tag or a text of its name. The
+  app bar mark and the activity calendar wear its first tag. When a tag and
+  a group share a name, enter adds the tag (what was typed) and the group
+  stays one tap away in the dropdown;
+- the picker sheet lists the groups too, in its sections: tapping one on the
+  Search tab adds the group filter; on the Insert tab it hands its tags over,
+  as if they were picked one by one, and closes the sheet once;
 - the app bar mark and the input border follow a group suggestion like a tag
   of its category (the input reports its first tag).
 

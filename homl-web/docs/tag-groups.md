@@ -70,13 +70,16 @@ the event-tag links. `POST /e2ee/migrate` carries the group names in
 
 Details and file pointers: the homl-ui README, "Tag groups".
 
-- **Picking a group.** Both tag inputs suggest the groups with the tags.
-  Picking one (a tap, or its name typed in full then enter) adds its tags
-  that are not there yet; a group with nothing left to add is not offered.
-  On the Insert tab the event gets the tags. On the Search tab each tag
-  becomes a filter, and the search keeps its AND semantics: "Family" finds
-  the events carrying all of its tags, while "-Family" excludes each of them
-  and finds the events carrying none. The picker sheet lists the groups too.
+- **Picking a group.** Both tag inputs suggest the groups with the tags, and
+  the picker sheet lists them too. On the Insert tab, picking one (a tap, or
+  its name typed in full then enter) adds its tags that are not there yet;
+  a group with nothing left to add is not offered. On the Search tab the
+  group is one filter, resolved at search time: "Family" finds the events
+  carrying **at least one** of its tags, and a pill next to its chip
+  switches to **all** of them ("Friends" with 15 people would otherwise
+  almost never match). "-Family" finds the events carrying none of them.
+  The other filters still combine with AND. The search is local, so the API
+  is not involved.
 - **A name shared with a tag.** Enter adds the tag, what was typed; the group
   stays a tap away in the dropdown.
 - **Filing by group.** A category with groups lists its tags group by group
