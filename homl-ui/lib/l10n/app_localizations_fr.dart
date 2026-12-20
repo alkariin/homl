@@ -813,6 +813,44 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get categories_makeSynonym => 'En faire un synonyme de…';
+
+  @override
+  String categories_makeSynonymPick(String tag) {
+    return '\"$tag\" devient un synonyme de';
+  }
+
+  @override
+  String categories_makeSynonymTitle(String tag, String parent) {
+    return 'Faire de \"$tag\" un synonyme de \"$parent\" ?';
+  }
+
+  @override
+  String categories_makeSynonymInfo(String tag, String parent) {
+    return 'Une recherche de \"$parent\" trouvera aussi les événements tagués \"$tag\".';
+  }
+
+  @override
+  String categories_makeSynonymMoves(String category) {
+    return 'Il passe dans la catégorie $category.';
+  }
+
+  @override
+  String categories_makeSynonymFollowers(int count, String parent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Ses $count synonymes deviennent aussi des synonymes de \"$parent\".',
+      one: 'Son synonyme devient aussi un synonyme de \"$parent\".',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categories_makeSynonymConfirm => 'En faire un synonyme';
+
+  @override
   String categories_deleteTagTitle(String tag) {
     return 'Supprimer \"$tag\" ?';
   }

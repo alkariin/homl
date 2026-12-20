@@ -370,9 +370,9 @@ on the `Tag` component), so a synonym pushed to the next line can no longer
 pass for a tag of its own. `CategoryManagementBody` has two modes: the
 management view of the Categories tab, where a tap (or a long press) on a tag
 opens its **sheet** (`_showTagSheet`): the tag and its category, its synonyms,
-"Add a synonym", then rename, move and delete. The sheet follows the
-`HomeCubit`, so a synonym added or a rename made from it shows at once, and it
-closes if the tag goes away; a read-only tag (Dates) opens it only to list its
+"Add a synonym", then rename, move, make it a synonym and delete. The sheet
+follows the `HomeCubit`, so a synonym added or a rename made from it shows at
+once, and it closes if the tag goes away; a read-only tag (Dates) opens it only to list its
 synonyms, if it has any. The other mode is a read-only picker
 (`showTagPickerSheet`, opened from the browse button of the tag inputs, and
 titled "Choose a tag" since the button no longer says what it opens) where
@@ -393,9 +393,22 @@ Destructive actions confirm with the counts served by `GET /tags/:id/usage` /
   or moving onto a name the target category already holds is refused
   (`409 TAG_NAME_CONFLICT`, nothing written) and the toast asks for another
   name — tag names are unique per category;
+- a main tag or a synonym can be **made a synonym of another tag**, in any
+  category but Dates ("Make it a synonym of…", in the tag sheet and in a
+  synonym's menu): the picker sheet (`showTagPickerSheet` with a title, no
+  groups and the tag itself left out) picks the new main tag, then a dialog
+  says what changes — searching the new main tag finds the tag's events, the
+  category it moves to when it lives elsewhere, the synonyms it takes along.
+  Synonyms are one level deep and the backend refuses to turn a tag that has
+  synonyms into one, so `HomeCubit.makeSynonym` hands the tag's own synonyms
+  over to the new main tag first, one `PATCH /tags/:id` each, then moves the
+  tag. A name already held by the target category is checked before the
+  first request, so a refusal (the "name taken" toast) never leaves the
+  group half moved. Offline, the requests queue in that order like any tag
+  edit;
 - a synonym (tap its row in the tag sheet, or its "⋮") can be renamed,
-  detached or deleted — deletion confirms that its events are repointed to
-  the main tag;
+  detached, made a synonym of another tag (above) or deleted — deletion
+  confirms that its events are repointed to the main tag;
 - a **tag group** (see below) is created from the "New group" pill, next to
   "New tag" (offered once the category has a tag), and edited or deleted
   from its chip;

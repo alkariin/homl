@@ -373,6 +373,41 @@
       "tag": { "type": "String" }
     }
   },
+  "categories_makeSynonym": "Make it a synonym of…",
+  "categories_makeSynonymPick": "\"{tag}\" becomes a synonym of",
+  "@categories_makeSynonymPick": {
+    "placeholders": {
+      "tag": { "type": "String" }
+    }
+  },
+  "categories_makeSynonymTitle": "Make \"{tag}\" a synonym of \"{parent}\"?",
+  "@categories_makeSynonymTitle": {
+    "placeholders": {
+      "tag": { "type": "String" },
+      "parent": { "type": "String" }
+    }
+  },
+  "categories_makeSynonymInfo": "Searching \"{parent}\" will also find the events tagged \"{tag}\".",
+  "@categories_makeSynonymInfo": {
+    "placeholders": {
+      "tag": { "type": "String" },
+      "parent": { "type": "String" }
+    }
+  },
+  "categories_makeSynonymMoves": "It moves to the {category} category.",
+  "@categories_makeSynonymMoves": {
+    "placeholders": {
+      "category": { "type": "String" }
+    }
+  },
+  "categories_makeSynonymFollowers": "{count, plural, =1{Its synonym becomes a synonym of \"{parent}\" too.} other{Its {count} synonyms become synonyms of \"{parent}\" too.}}",
+  "@categories_makeSynonymFollowers": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "parent": { "type": "String" }
+    }
+  },
+  "categories_makeSynonymConfirm": "Make it a synonym",
   "categories_deleteTagTitle": "Delete \"{tag}\"?",
   "@categories_deleteTagTitle": {
     "placeholders": {

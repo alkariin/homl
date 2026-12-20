@@ -49,6 +49,20 @@ Handled in `persistence/tag.go` (`DeleteTag`, `UpdateTag`):
   `deleteEvents: true` every event tagged from the category is deleted (see
   [api.md](api.md)).
 
+## Making a tag a synonym of another (app)
+
+The app offers "Make it a synonym of…" on any main tag or synonym outside
+Dates: the tag becomes a synonym of the main tag picked, in that tag's
+category. The API stays as above — one `PATCH /tags/:id` with the parent's
+`idCategory` and `idParentTag` — and since a tag that has synonyms cannot
+become one, the app first repoints each of its synonyms to the new parent
+(same PATCH), then the tag itself: the whole group ends up under the new
+main tag. The app checks the target category for a name clash before the
+first request, so a `409 TAG_NAME_CONFLICT` cannot leave the group half
+moved. Event links are untouched (they keep pointing at the former main
+tag, now a synonym, which the search resolves through its group), and the
+tag group memberships follow the rule above.
+
 ## Client-side matching
 
 The Flutter app's Search tab replicates this matching locally (instant and
