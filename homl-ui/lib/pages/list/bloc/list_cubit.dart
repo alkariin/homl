@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:homl/data/models/category.dart';
 import 'package:homl/data/models/event.dart';
 import 'package:homl/helpers/event_search.dart';
 import 'package:homl/pages/home/bloc/home_cubit.dart';
@@ -54,6 +55,21 @@ class ListCubit extends Cubit<ListState> {
   void addTag(String name) {
     final text = name.trim();
     if (text.isNotEmpty) _addTerm(SearchTerm(text));
+  }
+
+  /// A tag group picked in the field ("-Family" excludes it) or in the tag
+  /// sheet: the events carrying at least one of its tags, until
+  /// [toggleGroupAll] asks for all of them.
+  void addGroup(String typed) {
+    final term = SearchTerm.parse(typed);
+    if (term != null && !term.quoted) _addTerm(term.asGroup());
+  }
+
+  /// Switches a group term between one of its tags and all of them.
+  void toggleGroupAll(SearchTerm term) {
+    final index = state.terms.indexOf(term);
+    if (index == -1 || !term.group) return;
+    _search([...state.terms]..[index] = term.toggledAll(), state.range);
   }
 
   /// Adds [term] unless it is there already. The same term the other way

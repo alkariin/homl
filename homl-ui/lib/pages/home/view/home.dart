@@ -186,7 +186,7 @@ class _HomeViewState extends State<HomeView>
         case 1:
           return BlocBuilder<ListCubit, ListState>(
               builder: (context, state) => AppBarMark(
-                  tagNames: state.chosenTagNames,
+                  tagNames: state.chosenTagNames(home.categories),
                   typedTag: _typedTag,
                   accentColorOf: home.markAccentFor));
         case 2:

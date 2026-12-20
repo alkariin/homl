@@ -1126,6 +1126,30 @@ abstract class AppLocalizations {
   /// **'Event updated'**
   String get list_eventUpdated;
 
+  /// No description provided for @list_groupAny.
+  ///
+  /// In en, this message translates to:
+  /// **'any'**
+  String get list_groupAny;
+
+  /// No description provided for @list_groupAll.
+  ///
+  /// In en, this message translates to:
+  /// **'all'**
+  String get list_groupAll;
+
+  /// No description provided for @list_groupAnyTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Events with at least one of its tags. Tap for all of them.'**
+  String get list_groupAnyTooltip;
+
+  /// No description provided for @list_groupAllTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Events with all of its tags. Tap for at least one.'**
+  String get list_groupAllTooltip;
+
   /// Title of the strip of events that started on today's date in earlier years.
   ///
   /// In en, this message translates to:
@@ -1555,7 +1579,7 @@ abstract class AppLocalizations {
   /// No description provided for @categories_groupHint.
   ///
   /// In en, this message translates to:
-  /// **'Typing the group\'s name adds all its tags at once.'**
+  /// **'Typing its name adds all its tags to an event, and searches for the events with at least one of them.'**
   String get categories_groupHint;
 
   /// No description provided for @categories_groupMembers.

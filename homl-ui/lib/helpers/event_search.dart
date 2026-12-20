@@ -25,7 +25,8 @@ String normalizeTagName(String name) {
 /// its name (a synonym included), and is otherwise looked up in the
 /// descriptions. That is settled at search time, never when the term is
 /// typed: a term set before the categories load, or before its tag exists,
-/// still finds what it names.
+/// still finds what it names. A [group] term stands for the tag group of
+/// that name instead.
 class SearchTerm extends Equatable {
   /// What was typed, without its leading '-' and its quotes.
   final String text;
@@ -37,7 +38,26 @@ class SearchTerm extends Equatable {
   /// bears the name.
   final bool quoted;
 
-  const SearchTerm(this.text, {this.exclude = false, this.quoted = false});
+  /// Picked as a tag group (a suggestion, the picker, its name typed in
+  /// full): the events carrying at least one of its tags, or all of them
+  /// with [all]. Excluded, the events carrying none of them.
+  final bool group;
+
+  /// A [group] term asking for every tag of the group, not just one.
+  final bool all;
+
+  const SearchTerm(this.text,
+      {this.exclude = false,
+      this.quoted = false,
+      this.group = false,
+      this.all = false});
+
+  /// This term as the group of its name, asking for one of its tags.
+  SearchTerm asGroup() => SearchTerm(text, exclude: exclude, group: true);
+
+  /// This group term asking for all its tags, or back to one of them.
+  SearchTerm toggledAll() =>
+      SearchTerm(text, exclude: exclude, group: group, all: !all);
 
   /// Reads a typed term: `-Bob` excludes, `"Paris"` searches the
   /// descriptions only, `-"Paris"` does both. The closing quote may be left
@@ -66,7 +86,8 @@ class SearchTerm extends Equatable {
   }
 
   /// Name of the tag the term stands for when one bears it, in the stored
-  /// casing; null for a quoted term, which is never a tag.
+  /// casing (for a [group] term, once no group bears its name anymore);
+  /// null for a quoted term, which is never a tag.
   String? get tagName => quoted ? null : normalizeTagName(text);
 
   /// The term as typed: what its chip is called, and how the field tells it
@@ -75,10 +96,12 @@ class SearchTerm extends Equatable {
 
   /// Same search, whether it includes or excludes.
   bool sameAs(SearchTerm other) =>
-      other.quoted == quoted && other.text.toLowerCase() == text.toLowerCase();
+      other.quoted == quoted &&
+      other.group == group &&
+      other.text.toLowerCase() == text.toLowerCase();
 
   @override
-  List<Object?> get props => [text, exclude, quoted];
+  List<Object?> get props => [text, exclude, quoted, group, all];
 }
 
 /// An inclusive span of calendar days narrowing a search.
@@ -113,8 +136,11 @@ class DayRange extends Equatable {
 /// (FindEventsWithTags): through its whole synonym group (group root =
 /// idParentTag ?? id), and through every homonym's group when several
 /// categories have a tag of that name. Any other term is looked up in the
-/// descriptions (see [foldForSearch]). A term with [SearchTerm.exclude]
-/// keeps the events it does not match.
+/// descriptions (see [foldForSearch]). A [SearchTerm.group] term matches an
+/// event carrying one of the group's tags (through their synonyms too), or
+/// every one of them with [SearchTerm.all]; one naming no group anymore
+/// falls back to the rules above. A term with [SearchTerm.exclude] keeps
+/// the events it does not match.
 List<Event> searchEvents(List<Event> events, List<Category> categories,
     {List<SearchTerm> terms = const [],
     DayRange? range,
@@ -138,10 +164,22 @@ List<Event> searchEvents(List<Event> events, List<Category> categories,
   String descriptionOf(Event event) =>
       folded.putIfAbsent(event, () => foldForSearch(event.description));
 
+  bool hasRoot(Event event, int root) =>
+      event.tags.any((tag) => (tag.idParentTag ?? tag.id) == root);
+
   final matchers = terms.map((term) {
     final groups = groupsByName[term.tagName];
+    final members = term.group ? groupMemberIds(categories, term.text) : null;
     final bool Function(Event) matches;
-    if (groups != null) {
+    if (members != null) {
+      // Members are main tags: their id is the root of their synonyms.
+      matches = term.all && !term.exclude
+          ? (event) =>
+              members.isNotEmpty &&
+              members.every((root) => hasRoot(event, root))
+          : (event) => event.tags
+              .any((tag) => members.contains(tag.idParentTag ?? tag.id));
+    } else if (groups != null) {
       matches = (event) =>
           event.tags.any((tag) => groups.contains(tag.idParentTag ?? tag.id));
     } else {
@@ -156,6 +194,25 @@ List<Event> searchEvents(List<Event> events, List<Category> categories,
           (range == null || range.overlaps(event, today)) &&
           matchers.every((matches) => matches(event)))
       .toList();
+}
+
+/// The tags held by the tag groups named [name] (as a tag name compares,
+/// see [normalizeTagName]), every category together; null when no group
+/// bears it. Ids of main tags, a member deleted meanwhile left out.
+Set<int>? groupMemberIds(List<Category> categories, String name) {
+  final wanted = normalizeTagName(name.trim());
+  Set<int>? members;
+  for (final category in categories) {
+    final tagIds = {
+      for (final tag in category.tags)
+        if (tag.idParentTag == null) tag.id
+    };
+    for (final group in category.groups) {
+      if (normalizeTagName(group.name) != wanted) continue;
+      (members ??= {}).addAll(group.members.where(tagIds.contains));
+    }
+  }
+  return members;
 }
 
 /// [text] as the description search compares it: lower-cased, the accents
@@ -197,3 +254,15 @@ final _folds = {
   for (final entry in _accents.entries)
     for (final rune in entry.value.runes) rune: entry.key,
 };
+
+/// Stored names of the tags [groupMemberIds] finds, in their categories'
+/// order: what a group term's chip lists, and the first one the app bar
+/// mark wears.
+List<String> groupMemberNames(List<Category> categories, String name) {
+  final members = groupMemberIds(categories, name) ?? const {};
+  return [
+    for (final category in categories)
+      for (final tag in category.tags)
+        if (members.contains(tag.id)) tag.tag
+  ];
+}

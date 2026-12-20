@@ -433,6 +433,62 @@ void main() {
     });
   });
 
+  group('a field taking groups whole', () {
+    Widget wrapGroups(
+            {List<TagChipData> tags = const [],
+            required List<String> groups,
+            List<String>? added}) =>
+        MaterialApp(
+          home: Scaffold(
+            body: TagInput(
+              labelText: 'Filter',
+              tags: tags,
+              suggestions: const [alice, bob, family],
+              allowExclusion: true,
+              onAddTag: (name) => added?.add(name),
+              onAddGroup: groups.add,
+              chipTrailing: (chip) => chip.isGroup ? const Text('any') : null,
+            ),
+          ),
+        );
+
+    testWidgets('adds the group itself, picked or typed, behind its -',
+        (tester) async {
+      final groups = <String>[];
+      final added = <String>[];
+      await tester.pumpWidget(wrapGroups(groups: groups, added: added));
+
+      await tester.enterText(find.byType(TextField), 'fam');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Family'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '-family');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(groups, ['Family', '-Family']);
+      expect(added, isEmpty);
+    });
+
+    testWidgets('chips it once, with the stack icon and its pill',
+        (tester) async {
+      const chipped = TagChipData(
+          id: -1, name: 'Family', color: '#60ccff', members: ['Alice', 'Bob']);
+      await tester.pumpWidget(wrapGroups(tags: const [chipped], groups: []));
+
+      expect(tester.widget<Tag>(find.byType(Tag)).isGroup, isTrue);
+      expect(find.text('any'), findsOneWidget);
+
+      // Its tags are still offered alone, the group itself no more.
+      await tester.enterText(find.byType(TextField), 'fam');
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListTile, 'Family'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'ali');
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListTile, 'Alice'), findsOneWidget);
+    });
+  });
+
   group('the search field', () {
     testWidgets('shows its hint once focused', (tester) async {
       await tester.pumpWidget(wrap());

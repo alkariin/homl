@@ -611,6 +611,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get list_eventUpdated => 'Ereignis aktualisiert';
 
   @override
+  String get list_groupAny => 'mind. einer';
+
+  @override
+  String get list_groupAll => 'alle';
+
+  @override
+  String get list_groupAnyTooltip =>
+      'Ereignisse mit mindestens einem ihrer Tags. Tippen für alle.';
+
+  @override
+  String get list_groupAllTooltip =>
+      'Ereignisse mit allen ihren Tags. Tippen für mindestens einen.';
+
+  @override
   String get list_onThisDay => 'An diesem Tag';
 
   @override
@@ -1012,7 +1026,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get categories_groupHint =>
-      'Wenn du den Namen der Gruppe eingibst, werden alle ihre Tags auf einmal hinzugefügt.';
+      'Seinen Namen zu tippen fügt einem Ereignis alle seine Tags hinzu und sucht die Ereignisse mit mindestens einem davon.';
 
   @override
   String get categories_groupMembers => 'Tags der Gruppe';

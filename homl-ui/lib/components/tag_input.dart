@@ -32,9 +32,10 @@ class TagChipData {
   /// the color of the chip is explained; nothing is printed when null.
   final String? category;
 
-  /// Set on a tag group suggestion: the stored names of the tags it stands
-  /// for, which picking it adds instead of the group itself (a group is
-  /// never chipped, see homl-web/docs/tag-groups.md). Null on a tag.
+  /// Set on a tag group: the stored names of the tags it stands for. Picking
+  /// the suggestion adds them instead of the group itself, unless the input
+  /// takes groups whole ([TagInput.onAddGroup], the search field, where a
+  /// group chip then lists them too). Null on a tag.
   final List<String>? members;
 
   /// A search term the events must not match: the chip wears a ban icon.
@@ -57,8 +58,8 @@ class TagChipData {
 
 /// Shared tag input: a text field with autocomplete on the existing tags and
 /// tag groups. Pressing enter (or tapping a suggestion) adds the tag as a
-/// chip and clears the field — a group adds its member tags instead; a long
-/// press on a chip removes it.
+/// chip and clears the field — a group adds its member tags instead, or
+/// itself where [onAddGroup] takes it; a tap on a chip removes it.
 class TagInput extends StatefulWidget {
   final String labelText;
 
@@ -71,6 +72,15 @@ class TagInput extends StatefulWidget {
 
   final void Function(String name) onAddTag;
   final void Function(TagChipData tag)? onRemoveTag;
+
+  /// Takes a picked group whole, by name ("-Family" behind a '-'), instead
+  /// of adding its tags one by one: the search field, where a group asks
+  /// for one of its tags. Null on the Insert tab, where an event gets them.
+  final void Function(String name)? onAddGroup;
+
+  /// Built after a chip, in the same run of the wrap (the "any"/"all" pill
+  /// of a group filter); null, or a null result, adds nothing.
+  final Widget? Function(TagChipData chip)? chipTrailing;
 
   /// Rendered before the chips, in the same wrap (e.g. the fixed month/year
   /// date chips of the insert form).
@@ -112,6 +122,8 @@ class TagInput extends StatefulWidget {
       required this.suggestions,
       required this.onAddTag,
       this.onRemoveTag,
+      this.onAddGroup,
+      this.chipTrailing,
       this.leading = const [],
       this.showSearchIcon = false,
       this.onBrowse,
@@ -221,11 +233,19 @@ class _TagInputState extends State<TagInput> {
 
   /// Adds the member tags of [group] that are not chipped yet, in the
   /// group's order, each behind [prefix] (an excluded group excludes them
-  /// all). The group itself never becomes a chip.
+  /// all) — or the group itself, behind [prefix], where [TagInput.onAddGroup]
+  /// takes it.
   void _addGroup(TagChipData group, [String prefix = '']) {
-    for (final member in group.members!) {
-      if (!_isChipped('$prefix$member')) {
-        widget.onAddTag('$prefix$member');
+    final onAddGroup = widget.onAddGroup;
+    if (onAddGroup != null) {
+      if (!_isChipped('$prefix${group.name}')) {
+        onAddGroup('$prefix${group.name}');
+      }
+    } else {
+      for (final member in group.members!) {
+        if (!_isChipped('$prefix$member')) {
+          widget.onAddTag('$prefix$member');
+        }
       }
     }
     _clearField();
@@ -283,11 +303,12 @@ class _TagInputState extends State<TagInput> {
     // (case and accents, see foldForSearch): "ameli" offers "Amélie", and
     // "fevrier" the February tag.
     // A chipped tag is not offered again, and neither is a group with
-    // nothing left to add (all its tags chipped, or none left at all).
+    // nothing left to add (all its tags chipped, or none left at all), or
+    // already chipped where groups are taken whole.
     final candidates = widget.suggestions.where((suggestion) =>
         (foldForSearch(suggestion.name).contains(query) ||
             foldForSearch(suggestion.label).contains(query)) &&
-        (suggestion.isGroup
+        (suggestion.isGroup && widget.onAddGroup == null
             ? !suggestion.members!
                 .every((member) => _isChipped('$prefix$member'))
             : !_isChipped('$prefix${suggestion.name}')));
@@ -349,18 +370,36 @@ class _TagInputState extends State<TagInput> {
               ...widget.leading,
               // A simple tap on a chip removes it (the date chips are the
               // [leading] widgets and keep their own onTap)
-              ...widget.tags.map((tag) => Tag(
-                  id: tag.id,
-                  text: tag.label,
-                  color: tag.color,
-                  excluded: tag.excluded,
-                  large: true,
-                  onTap: widget.onRemoveTag == null
-                      ? null
-                      : () => widget.onRemoveTag!(tag),
-                  onDeleteTag: widget.onRemoveTag == null
-                      ? null
-                      : (_) => widget.onRemoveTag!(tag))),
+              ...widget.tags.map((tag) {
+                final chip = Tag(
+                    id: tag.id,
+                    text: tag.label,
+                    color: tag.color,
+                    excluded: tag.excluded,
+                    isGroup: tag.isGroup && !tag.excluded,
+                    large: true,
+                    onTap: widget.onRemoveTag == null
+                        ? null
+                        : () => widget.onRemoveTag!(tag),
+                    onDeleteTag: widget.onRemoveTag == null
+                        ? null
+                        : (_) => widget.onRemoveTag!(tag));
+                final trailing = widget.chipTrailing?.call(tag);
+                if (trailing == null) return chip;
+                // One run, one height: the pill never wraps away from its
+                // chip, and stands as tall.
+                return IntrinsicHeight(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Flexible(child: chip),
+                      const SizedBox(width: 4),
+                      trailing,
+                    ],
+                  ),
+                );
+              }),
             ],
           ),
           const SizedBox(height: 18),
