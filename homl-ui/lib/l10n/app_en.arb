@@ -119,7 +119,6 @@
   "register_closedInfo": "This server takes no new accounts. Whoever runs it can open registration.",
   "register_backToLogin": "Back to login",
 
-  "settings": "Settings",
   "settings_language": "Language",
   "settings_selectLanguage": "Select language",
   "settings_homeTab": "Home screen",

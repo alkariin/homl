@@ -303,9 +303,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get register_backToLogin => 'Zurück zur Anmeldung';
 
   @override
-  String get settings => 'Einstellungen';
-
-  @override
   String get settings_language => 'Sprache';
 
   @override

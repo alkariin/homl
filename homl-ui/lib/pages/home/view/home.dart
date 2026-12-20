@@ -11,7 +11,6 @@ import 'package:homl/data/repositories/events.repository.dart';
 import 'package:homl/components/app_bar_mark.dart';
 import 'package:homl/components/update_notice.dart';
 import 'package:homl/components/pending_changes.dart';
-import 'package:homl/components/logo.dart';
 import 'package:homl/components/sky_background.dart';
 import 'package:homl/data/repositories/settings.repository.dart';
 import 'package:homl/data/repositories/tags.repository.dart';
@@ -20,15 +19,13 @@ import 'package:homl/helpers/app_message.dart';
 import 'package:homl/helpers/server_reachability.dart';
 import 'package:homl/helpers/sky.dart';
 import 'package:homl/helpers/toast.dart';
-import 'package:homl/pages/settings/view/settings.dart';
 import 'package:homl/pages/categories/categories.dart';
 import 'package:homl/pages/home/bloc/home_cubit.dart';
+import 'package:homl/pages/home/view/home_drawer.dart';
 import 'package:homl/pages/insert/bloc/insert_cubit.dart';
 import 'package:homl/pages/insert/insert.dart';
-import 'package:homl/pages/legal/legal.dart';
 import 'package:homl/pages/list/bloc/list_cubit.dart';
 import 'package:homl/pages/list/list.dart';
-import 'package:homl/pages/account/view/account.dart';
 
 class HomePage extends StatefulWidget {
   final String username;
@@ -218,91 +215,6 @@ class _HomeViewState extends State<HomeView>
       localization.nav_add,
     ];
 
-    // Read-only identity line under the logo (the login username is the
-    // account email).
-    final email = context.select<HomeCubit, String>((c) => c.state.username);
-
-    final drawerItems = ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      children: [
-        // Deliberately NOT a DrawerHeader: that widget hardcodes a 161px
-        // height and adds the status bar inset to its top padding, so the
-        // leftover space (and any Spacer in it) differed between mobile and
-        // web. This sizes to its content instead, keeping the logo/email gap
-        // identical everywhere, and insets the status bar itself.
-        Container(
-          padding: EdgeInsets.fromLTRB(
-              12, 10 + MediaQuery.paddingOf(context).top, 4, 16),
-          margin: const EdgeInsets.only(bottom: 8),
-          decoration: BoxDecoration(
-            border: Border(
-                bottom: BorderSide(
-                    color: context.homl.ink.withValues(alpha: 0.08), width: 1)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  // The bare two-tone hash, as large as the tag-input button.
-                  const HomlLogo(size: 51),
-                  const SizedBox(width: 12),
-                  const Text(
-                    'HOML',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                      iconSize: 18,
-                      icon: const FaIcon(FontAwesomeIcons.xmark),
-                      onPressed: () {
-                        Navigator.pop(context);
-                      }),
-                ],
-              ),
-              // Matches what the old Spacer resolved to on mobile, which is
-              // where this header already looked right.
-              const SizedBox(height: 18),
-              Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: Text(
-                  email,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 13,
-                      color: context.homl.ink.withValues(alpha: 0.5)),
-                ),
-              ),
-            ],
-          ),
-        ),
-        _DrawerListTile(
-          title: localization.account,
-          icon: Icons.shield_outlined,
-          onTap: () {
-            Navigator.of(context)
-                .push(AccountPage.route(context.read<HomeCubit>()));
-          },
-        ),
-        _DrawerListTile(
-          title: localization.settings,
-          icon: Icons.settings_outlined,
-          onTap: () {
-            Navigator.of(context).push(SettingsPage.route());
-          },
-        ),
-        _DrawerListTile(
-          title: localization.legal_title,
-          icon: Icons.description_outlined,
-          onTap: () {
-            Navigator.of(context).push(LegalPage.route());
-          },
-        ),
-      ],
-    );
-
     return BlocListener<HomeCubit, HomeState>(
       listener: (context, state) {
         final homeCubit = context.read<HomeCubit>();
@@ -435,33 +347,8 @@ class _HomeViewState extends State<HomeView>
             ],
           ),
         ),
-        drawer: Drawer(backgroundColor: context.homl.card, child: drawerItems),
+        drawer: const HomeDrawer(),
       ),
-    );
-  }
-}
-
-/// Drawer entry: identical layout for every destination (icon, label,
-/// chevron), rounded highlight.
-class _DrawerListTile extends StatelessWidget {
-  const _DrawerListTile(
-      {required this.title, required this.icon, required this.onTap});
-
-  final String title;
-  final IconData icon;
-  final void Function() onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-      minLeadingWidth: 32,
-      leading: Icon(icon, size: 22),
-      title: Text(title),
-      trailing: Icon(Icons.chevron_right,
-          size: 20, color: context.homl.ink.withValues(alpha: 0.3)),
-      onTap: onTap,
     );
   }
 }
