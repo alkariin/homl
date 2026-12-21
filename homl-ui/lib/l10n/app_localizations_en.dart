@@ -1244,6 +1244,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get export_failed => 'The export failed, try again later';
 
   @override
+  String exportReminder_title(int count) {
+    return '$count events already!';
+  }
+
+  @override
+  String get exportReminder_body =>
+      'Your journal keeps growing. A good habit to take: export it now and then to a password-protected file you keep on your side. Nobody is ever completely safe from a lost phone, a disk that gives up or a hacker: a copy of your own covers you whatever happens.';
+
+  @override
+  String get exportReminder_later => 'Later';
+
+  @override
+  String get exportReminder_export => 'Export now';
+
+  @override
   String get import_passwordTitle => 'Protected file';
 
   @override

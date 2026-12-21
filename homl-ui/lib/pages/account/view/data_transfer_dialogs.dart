@@ -18,24 +18,28 @@ typedef ExportChoice = ({String? password});
 
 /// Export options: protect the file with a password or not. On by default
 /// for an E2EE account, whose data would otherwise leave the device in clear
-/// — said in red when switched off.
+/// — said in red when switched off — and when [protect] asks for it (the
+/// export reminder offers a protected copy).
 class ExportDialog extends StatefulWidget {
   final bool isE2eeEnabled;
+  final bool protect;
 
-  const ExportDialog({required this.isE2eeEnabled, super.key});
+  const ExportDialog(
+      {required this.isE2eeEnabled, this.protect = false, super.key});
 
   static Future<ExportChoice?> show(BuildContext context,
-          {required bool isE2eeEnabled}) =>
+          {required bool isE2eeEnabled, bool protect = false}) =>
       showDialog<ExportChoice>(
           context: context,
-          builder: (_) => ExportDialog(isE2eeEnabled: isE2eeEnabled));
+          builder: (_) =>
+              ExportDialog(isE2eeEnabled: isE2eeEnabled, protect: protect));
 
   @override
   State<ExportDialog> createState() => _ExportDialogState();
 }
 
 class _ExportDialogState extends State<ExportDialog> {
-  late bool _protect = widget.isE2eeEnabled;
+  late bool _protect = widget.isE2eeEnabled || widget.protect;
   bool _toggleEye = true;
   final _password = TextEditingController();
   final _repeat = TextEditingController();

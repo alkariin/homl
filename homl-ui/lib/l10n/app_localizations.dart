@@ -1954,6 +1954,30 @@ abstract class AppLocalizations {
   /// **'The export failed, try again later'**
   String get export_failed;
 
+  /// Title of the reminder shown once the account holds enough events (50) to suggest an export.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} events already!'**
+  String exportReminder_title(int count);
+
+  /// No description provided for @exportReminder_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journal keeps growing. A good habit to take: export it now and then to a password-protected file you keep on your side. Nobody is ever completely safe from a lost phone, a disk that gives up or a hacker: a copy of your own covers you whatever happens.'**
+  String get exportReminder_body;
+
+  /// No description provided for @exportReminder_later.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get exportReminder_later;
+
+  /// No description provided for @exportReminder_export.
+  ///
+  /// In en, this message translates to:
+  /// **'Export now'**
+  String get exportReminder_export;
+
   /// No description provided for @import_passwordTitle.
   ///
   /// In en, this message translates to:

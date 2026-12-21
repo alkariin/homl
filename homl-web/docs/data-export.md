@@ -141,6 +141,15 @@ a JSON envelope that names its parameters (`ExportSeal`):
   switch off.
 - Saving goes through the platform save dialog (`file_picker`): the Android
   document picker, a download on the web.
+- **The reminder.** Once the account holds 50 events, creating one on the Add
+  tab brings a friendly dialog: a copy of one's own, password-protected, is a
+  good habit — nobody is ever completely safe from a lost phone, a broken disk
+  or a hacker. Never a word suggesting the server is unsafe. "Export now"
+  opens the export with the password switch on (for a plain account too);
+  "Later" closes it. It comes once per device: the number of events at the
+  reminder, or at the last export saved, is kept on the device
+  (`exportReminderCount`, kept across logouts), and an export made before the
+  50th event counts as the reminder (`lib/helpers/export_reminder.dart`).
 
 ## Import
 

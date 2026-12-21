@@ -609,6 +609,16 @@
   "export_confirm": "Export",
   "export_saved": "Export saved",
   "export_failed": "The export failed, try again later",
+  "exportReminder_title": "{count} events already!",
+  "@exportReminder_title": {
+    "description": "Title of the reminder shown once the account holds enough events (50) to suggest an export.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "exportReminder_body": "Your journal keeps growing. A good habit to take: export it now and then to a password-protected file you keep on your side. Nobody is ever completely safe from a lost phone, a disk that gives up or a hacker: a copy of your own covers you whatever happens.",
+  "exportReminder_later": "Later",
+  "exportReminder_export": "Export now",
   "import_passwordTitle": "Protected file",
   "import_passwordInfo": "Enter the password chosen when exporting.",
   "import_passwordWrong": "Wrong password",

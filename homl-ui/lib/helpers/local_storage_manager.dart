@@ -38,6 +38,11 @@ enum LocalStorageKey {
   /// Kept across logouts and account deletion: the server is still there.
   serverUrl,
 
+  /// How many events the account held at the last export reminder or export
+  /// (helpers/export_reminder.dart). Kept across logouts: the reminder is
+  /// about this device's habits, and comes once.
+  exportReminderCount,
+
   /// 16-byte E2EE seed (base64). Deliberately NOT removed on logout: it must
   /// survive re-logins on the same device — losing it means losing the data.
   /// Account deletion is the one case that wipes it (see [clearAll]): there
@@ -64,7 +69,9 @@ class LocalStorageManager {
       aOptions: _androidOptions);
 
   static FlutterSecureStorage _storageFor(LocalStorageKey key) =>
-      key == LocalStorageKey.localStoreKey ? _deviceOnlyStorage : _secureStorage;
+      key == LocalStorageKey.localStoreKey
+          ? _deviceOnlyStorage
+          : _secureStorage;
 
   static Future<void> setValue(LocalStorageKey key, String value) async =>
       await _storageFor(key).write(key: key.name, value: value);

@@ -8,7 +8,7 @@ import 'package:homl/pages/account/view/data_transfer_group.dart';
 void main() {
   /// Opens the dialog from a button and returns a getter for its result.
   Future<ExportChoice? Function()> open(WidgetTester tester,
-      {required bool isE2eeEnabled}) async {
+      {required bool isE2eeEnabled, bool protect = false}) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -19,8 +19,8 @@ void main() {
       supportedLocales: AppLocalizations.supportedLocales,
       home: Builder(
         builder: (context) => TextButton(
-          onPressed: () async => choice =
-              await ExportDialog.show(context, isE2eeEnabled: isE2eeEnabled),
+          onPressed: () async => choice = await ExportDialog.show(context,
+              isE2eeEnabled: isE2eeEnabled, protect: protect),
           child: const Text('open'),
         ),
       ),
@@ -53,6 +53,19 @@ void main() {
 
     expect(find.byType(TextFormField), findsNothing);
     expect(find.textContaining('end-to-end encrypted'), findsOneWidget);
+  });
+
+  testWidgets(
+      'the reminder offers the password to a plain account too, '
+      'without the E2EE warning when turned off', (tester) async {
+    await open(tester, isE2eeEnabled: false, protect: true);
+    expect(find.byType(TextFormField), findsNWidgets(2));
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextFormField), findsNothing);
+    expect(find.textContaining('end-to-end encrypted'), findsNothing);
   });
 
   testWidgets('the password must be long enough and typed twice the same',
