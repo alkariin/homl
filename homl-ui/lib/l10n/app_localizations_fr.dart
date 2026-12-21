@@ -1648,4 +1648,70 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get localMode_startOver => 'Recommencer';
+
+  @override
+  String get localSwitch_intro =>
+      'Ton compte continue sans serveur : HOML tourne alors sur ce téléphone seul.';
+
+  @override
+  String get localSwitch_account =>
+      'Tes données sont copiées sur ce téléphone, puis ta session est fermée. Ton compte sur le serveur reste tel quel.';
+
+  @override
+  String get localSwitch_drawerOff =>
+      'Garder tes données uniquement sur ce téléphone';
+
+  @override
+  String get localSwitch_toDevice => 'Copie de tes données sur ce téléphone…';
+
+  @override
+  String get localSwitch_pendingChanges =>
+      'Des changements attendent encore d\'être envoyés : réessaie une fois qu\'ils le sont.';
+
+  @override
+  String get localSwitch_offline =>
+      'Le serveur est injoignable : réessaie quand il répond.';
+
+  @override
+  String get localSwitch_toDeviceFailed =>
+      'Tes données n\'ont pas pu être toutes copiées sur ce téléphone. Ton compte sur le serveur n\'a pas changé.';
+
+  @override
+  String get localSwitch_leaveTitle => 'Utiliser à nouveau un serveur ?';
+
+  @override
+  String get localSwitch_leaveInfo =>
+      'Connecte-toi ou crée un compte sur un serveur : les données de ce téléphone y sont alors ajoutées, sans doublons, puis effacées de ce téléphone. D\'ici là, elles restent ici, et « Utiliser sans serveur » sur l\'écran de connexion les ramène.';
+
+  @override
+  String get localSwitch_leave => 'Continuer';
+
+  @override
+  String get localSwitch_waiting =>
+      'Connecte-toi ou crée un compte : les données de ce téléphone y seront ajoutées.';
+
+  @override
+  String get localSwitch_toAccount =>
+      'Ajout des données de ce téléphone à ton compte…';
+
+  @override
+  String get localSwitch_toAccountDone =>
+      'Les données de ce téléphone sont maintenant dans ton compte';
+
+  @override
+  String localSwitch_toAccountPartly(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count éléments n\'ont pas pu être ajoutés à ton compte : les données restent sur ce téléphone (« Utiliser sans serveur » sur l\'écran de connexion)',
+      one:
+          '1 élément n\'a pas pu être ajouté à ton compte : les données restent sur ce téléphone (« Utiliser sans serveur » sur l\'écran de connexion)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get localSwitch_toAccountLater =>
+      'Les données de ce téléphone n\'ont pas encore pu être toutes ajoutées : nouvel essai au prochain démarrage';
 }

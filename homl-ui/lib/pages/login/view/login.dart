@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:homl/components/button.dart';
 import 'package:homl/components/input.dart';
+import 'package:homl/data/local/local_transfer.dart';
 import 'package:homl/helpers/server_address.dart';
 import 'package:homl/helpers/toast.dart';
 import 'package:homl/helpers/validations.dart';
@@ -45,9 +46,16 @@ class _LoginViewState extends State<LoginView> {
   // shows up (see run-local.sh). False in regular builds.
   static const _devAutologin = bool.fromEnvironment('DEV_AUTOLOGIN');
 
+  /// The no-server data of this device waits for the account signed in
+  /// next (data/local/local_transfer.dart).
+  bool _dataWaiting = false;
+
   @override
   void initState() {
     super.initState();
+    LocalTransfer.waitingForAccount().then((waiting) {
+      if (waiting && mounted) setState(() => _dataWaiting = true);
+    }, onError: (_) {});
     if (_devAutologin) {
       final cubit = context.read<LoginCubit>();
       if (cubit.state.username.isNotEmpty && cubit.state.password.isNotEmpty) {
@@ -124,6 +132,20 @@ class _LoginViewState extends State<LoginView> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (_dataWaiting)
+                    Padding(
+                      key: const Key('login_dataWaiting'),
+                      padding: const EdgeInsets.only(bottom: 20),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.smartphone_outlined, size: 20),
+                          const SizedBox(width: 12),
+                          Expanded(
+                              child: Text(localization.localSwitch_waiting)),
+                        ],
+                      ),
+                    ),
                   Input(
                       labelText: localization.login_usernameLabel,
                       onChange: (username) => context

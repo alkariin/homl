@@ -7,11 +7,17 @@ import 'package:homl/l10n/app_localizations.dart';
 /// start button waits for the box saying so to be ticked. Pops true to go
 /// ahead.
 class LocalModeDialog extends StatefulWidget {
-  const LocalModeDialog({super.key});
+  const LocalModeDialog({super.key, this.fromAccount = false});
 
-  static Future<bool> show(BuildContext context) async =>
+  /// Asked from a signed-in account (the drawer): its data is copied here
+  /// and it is signed out, the account on the server left as it is.
+  final bool fromAccount;
+
+  static Future<bool> show(BuildContext context,
+          {bool fromAccount = false}) async =>
       await showDialog<bool>(
-          context: context, builder: (_) => const LocalModeDialog()) ==
+          context: context,
+          builder: (_) => LocalModeDialog(fromAccount: fromAccount)) ==
       true;
 
   /// The device data cannot be opened any more (its key is gone, say after
@@ -68,7 +74,13 @@ class _LocalModeDialogState extends State<LocalModeDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(localization.localMode_intro, style: textTheme.bodyMedium),
+            Text(
+                widget.fromAccount
+                    ? localization.localSwitch_intro
+                    : localization.localMode_intro,
+                style: textTheme.bodyMedium),
+            if (widget.fromAccount)
+              point(Icons.cloud_off_outlined, localization.localSwitch_account),
             point(Icons.smartphone_outlined, localization.localMode_onlyHere),
             point(Icons.back_hand_outlined, localization.localMode_responsible),
             point(Icons.download_outlined, localization.localMode_export),

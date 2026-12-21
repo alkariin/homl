@@ -2541,6 +2541,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start over'**
   String get localMode_startOver;
+
+  /// No description provided for @localSwitch_intro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account goes on without a server: HOML then runs on this phone alone.'**
+  String get localSwitch_intro;
+
+  /// No description provided for @localSwitch_account.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data is copied to this phone, then your session ends. Your account on the server stays as it is.'**
+  String get localSwitch_account;
+
+  /// No description provided for @localSwitch_drawerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your data on this phone only'**
+  String get localSwitch_drawerOff;
+
+  /// No description provided for @localSwitch_toDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying your data to this phone…'**
+  String get localSwitch_toDevice;
+
+  /// No description provided for @localSwitch_pendingChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Some changes still wait to be sent: try again once they are.'**
+  String get localSwitch_pendingChanges;
+
+  /// No description provided for @localSwitch_offline.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is out of reach: try again once it answers.'**
+  String get localSwitch_offline;
+
+  /// No description provided for @localSwitch_toDeviceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data could not all be copied to this phone. Your account on the server is unchanged.'**
+  String get localSwitch_toDeviceFailed;
+
+  /// No description provided for @localSwitch_leaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a server again?'**
+  String get localSwitch_leaveTitle;
+
+  /// No description provided for @localSwitch_leaveInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in or create an account on a server: the data of this phone is then added to it, without duplicates, and erased from this phone once it is there. Until then it stays here, and \"Use without a server\" on the sign-in screen brings it back.'**
+  String get localSwitch_leaveInfo;
+
+  /// No description provided for @localSwitch_leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get localSwitch_leave;
+
+  /// No description provided for @localSwitch_waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in or create an account: the data of this phone will be added to it.'**
+  String get localSwitch_waiting;
+
+  /// No description provided for @localSwitch_toAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding the data of this phone to your account…'**
+  String get localSwitch_toAccount;
+
+  /// No description provided for @localSwitch_toAccountDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The data of this phone is now in your account'**
+  String get localSwitch_toAccountDone;
+
+  /// Toast when the server refused part of the device data moved into the account.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item could not be added to your account: the data stays on this phone (\"Use without a server\" on the sign-in screen)} other{{count} items could not be added to your account: the data stays on this phone (\"Use without a server\" on the sign-in screen)}}'**
+  String localSwitch_toAccountPartly(int count);
+
+  /// No description provided for @localSwitch_toAccountLater.
+  ///
+  /// In en, this message translates to:
+  /// **'The data of this phone could not all be added yet: it will be tried again on the next start'**
+  String get localSwitch_toAccountLater;
 }
 
 class _AppLocalizationsDelegate

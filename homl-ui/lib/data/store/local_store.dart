@@ -5,6 +5,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:homl/helpers/local_storage_manager.dart';
+import 'package:homl/helpers/signed_in_account.dart';
 
 import 'blob_store.dart';
 
@@ -134,7 +135,7 @@ class LocalStore {
       [String? etag]) async {
     final key = await _deviceKey(create: true);
     final plaintext = utf8.encode(jsonEncode({
-      'owner': await _currentOwner(),
+      'owner': await signedInAccountId(),
       'savedAt': savedAt?.toUtc().toIso8601String(),
       if (etag != null) 'etag': etag,
       'payload': payload,
@@ -165,7 +166,7 @@ class LocalStore {
         secretKey: key, aad: utf8.encode(entry.name));
     final stored = jsonDecode(utf8.decode(plaintext)) as Map<String, dynamic>;
 
-    if (stored['owner'] != await _currentOwner()) {
+    if (stored['owner'] != await signedInAccountId()) {
       // Saved by another account (signed out without the store being wiped):
       // never shown, and gone for good.
       await _wipe();
@@ -208,25 +209,6 @@ class LocalStore {
     await LocalStorageManager.setValue(
         LocalStorageKey.localStoreKey, base64.encode(await key.extractBytes()));
     return key;
-  }
-
-  /// The account signed in on this device, read from the `user_id` claim of
-  /// the stored refresh token (no signature check: this only keeps one
-  /// account's data away from the next one). Null without a readable token.
-  Future<String?> _currentOwner() async {
-    final token =
-        await LocalStorageManager.getValue(LocalStorageKey.refreshToken);
-    final parts = token?.split('.');
-    if (parts == null || parts.length != 3) return null;
-    try {
-      final claims = jsonDecode(
-              utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))))
-          as Map<String, dynamic>;
-      final userId = claims['user_id'];
-      return userId == null ? null : '$userId';
-    } catch (_) {
-      return null;
-    }
   }
 
   /// Moves the payloads the app used to keep in the secure storage into the

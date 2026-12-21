@@ -204,6 +204,13 @@ class Api {
   /// losing them first.
   Future<void> endSession(AuthenticationStatus status,
       {bool keepPendingChanges = false}) async {
+    await closeSession(keepPendingChanges: keepPendingChanges);
+    _controller.add(status);
+  }
+
+  /// [endSession] without the status that navigates: for the move to the
+  /// no-server mode, which goes on to open the device data.
+  Future<void> closeSession({bool keepPendingChanges = false}) async {
     accessToken = null;
     holdSecondFactor();
     _stopProbing();
@@ -214,7 +221,6 @@ class Api {
     Outbox.instance.forget();
     await PinVerifier.clear();
     E2ee().lock();
-    _controller.add(status);
   }
 
   /// The server turned the session down (or the PIN locked): not the user's

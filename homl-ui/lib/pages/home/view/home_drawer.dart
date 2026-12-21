@@ -13,6 +13,7 @@ import 'package:homl/l10n/app_localizations.dart';
 import 'package:homl/pages/account/view/account.dart';
 import 'package:homl/pages/app/bloc/app_cubit.dart';
 import 'package:homl/pages/home/bloc/home_cubit.dart';
+import 'package:homl/pages/home/view/local_switch.dart';
 import 'package:homl/pages/legal/legal.dart';
 import 'package:homl/pages/settings/bloc/settings_cubit.dart';
 import 'package:homl/pages/settings/view/appearance_dialog.dart';
@@ -149,18 +150,23 @@ class _DrawerContent extends StatelessWidget {
                   .push(AccountPage.route(context.read<HomeCubit>()));
             },
           ),
-          if (local)
-            ListTile(
-              key: const Key('drawer_localMode'),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-              minLeadingWidth: 32,
-              leading: const Icon(Icons.smartphone_outlined, size: 22),
-              title: Text(localization.localMode_drawerTitle),
-              subtitle: Text(localization.localMode_drawerOn),
-              trailing: const Checkbox(value: true, onChanged: null),
-            ),
+          // Ticked: the data lives on this device. Either way, a tap asks
+          // first, then moves it (local_switch.dart).
+          ListTile(
+            key: const Key('drawer_localMode'),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            minLeadingWidth: 32,
+            leading: const Icon(Icons.smartphone_outlined, size: 22),
+            title: Text(localization.localMode_drawerTitle),
+            subtitle: Text(local
+                ? localization.localMode_drawerOn
+                : localization.localSwitch_drawerOff),
+            trailing: Checkbox(
+                value: local, onChanged: (_) => _switchLocalMode(context)),
+            onTap: () => _switchLocalMode(context),
+          ),
           _DrawerListTile(
             title: localization.settings_language,
             icon: Icons.translate,
@@ -250,5 +256,14 @@ class _DrawerListTile extends StatelessWidget {
               size: 20, color: context.homl.ink.withValues(alpha: 0.3)),
       onTap: onTap,
     );
+  }
+}
+
+/// The "Without a server" row: on with an account, off without one.
+void _switchLocalMode(BuildContext context) {
+  if (LocalMode.enabled) {
+    leaveDevice(context);
+  } else {
+    moveAccountToDevice(context);
   }
 }

@@ -451,5 +451,21 @@
   "localMode_erased": "Les données de cet appareil ont été effacées",
   "localMode_unreadableTitle": "Commencer un nouveau journal ?",
   "localMode_unreadableInfo": "Les données gardées sur cet appareil sans serveur ne peuvent plus être ouvertes : leur clé a disparu, par exemple après une restauration de l'app depuis une sauvegarde. Plus rien ne peut les lire. Commencer un nouveau journal, vide, à leur place ?",
-  "localMode_startOver": "Recommencer"
+  "localMode_startOver": "Recommencer",
+
+  "localSwitch_intro": "Ton compte continue sans serveur : HOML tourne alors sur ce téléphone seul.",
+  "localSwitch_account": "Tes données sont copiées sur ce téléphone, puis ta session est fermée. Ton compte sur le serveur reste tel quel.",
+  "localSwitch_drawerOff": "Garder tes données uniquement sur ce téléphone",
+  "localSwitch_toDevice": "Copie de tes données sur ce téléphone…",
+  "localSwitch_pendingChanges": "Des changements attendent encore d'être envoyés : réessaie une fois qu'ils le sont.",
+  "localSwitch_offline": "Le serveur est injoignable : réessaie quand il répond.",
+  "localSwitch_toDeviceFailed": "Tes données n'ont pas pu être toutes copiées sur ce téléphone. Ton compte sur le serveur n'a pas changé.",
+  "localSwitch_leaveTitle": "Utiliser à nouveau un serveur ?",
+  "localSwitch_leaveInfo": "Connecte-toi ou crée un compte sur un serveur : les données de ce téléphone y sont alors ajoutées, sans doublons, puis effacées de ce téléphone. D'ici là, elles restent ici, et « Utiliser sans serveur » sur l'écran de connexion les ramène.",
+  "localSwitch_leave": "Continuer",
+  "localSwitch_waiting": "Connecte-toi ou crée un compte : les données de ce téléphone y seront ajoutées.",
+  "localSwitch_toAccount": "Ajout des données de ce téléphone à ton compte…",
+  "localSwitch_toAccountDone": "Les données de ce téléphone sont maintenant dans ton compte",
+  "localSwitch_toAccountPartly": "{count, plural, =1{1 élément n'a pas pu être ajouté à ton compte : les données restent sur ce téléphone (« Utiliser sans serveur » sur l'écran de connexion)} other{{count} éléments n'ont pas pu être ajoutés à ton compte : les données restent sur ce téléphone (« Utiliser sans serveur » sur l'écran de connexion)}}",
+  "localSwitch_toAccountLater": "Les données de ce téléphone n'ont pas encore pu être toutes ajoutées : nouvel essai au prochain démarrage"
 }

@@ -462,6 +462,10 @@ All three live as long as the newest refresh token, renewed at each rotation.
 from Redis (`DEL access_uuid`), which immediately invalidates the access
 token at the middleware. Returns `204`.
 
+Moving an account to the no-server mode ([local-mode.md](local-mode.md))
+logs out the same way once its data is copied to the device, without the
+sign-in screen; the account itself is left as it is.
+
 ## Account deletion
 
 `DELETE /account` takes the password again (`{ "password": "..." }`) and

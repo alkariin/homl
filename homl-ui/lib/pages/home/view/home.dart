@@ -23,6 +23,7 @@ import 'package:homl/pages/account/view/export_reminder_dialog.dart';
 import 'package:homl/pages/categories/categories.dart';
 import 'package:homl/pages/home/bloc/home_cubit.dart';
 import 'package:homl/pages/home/view/home_drawer.dart';
+import 'package:homl/pages/home/view/local_switch.dart';
 import 'package:homl/pages/insert/bloc/insert_cubit.dart';
 import 'package:homl/pages/insert/insert.dart';
 import 'package:homl/pages/list/bloc/list_cubit.dart';
@@ -137,6 +138,13 @@ class _HomeViewState extends State<HomeView>
     // another device.
     _lifecycle = AppLifecycleListener(
         onResume: () => context.read<HomeCubit>().refreshIfStale());
+    // Signed in after leaving the no-server mode: the device data moves
+    // into the account (local_switch.dart).
+    if (!LocalMode.enabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(moveDeviceDataToAccount(context));
+      });
+    }
   }
 
   @override
