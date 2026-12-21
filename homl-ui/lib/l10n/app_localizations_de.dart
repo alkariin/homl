@@ -1550,7 +1550,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get legal_privacyDeviceBody =>
-      'Damit die App offline funktioniert, behält sie eine Kopie deiner Daten auf deinem Gerät, verschlüsselt mit einem Schlüssel, der es nie verlässt. Beim Abmelden wird sie gelöscht.';
+      'Damit die App offline funktioniert, behält sie eine Kopie deiner Daten auf deinem Gerät, verschlüsselt mit einem Schlüssel, der es nie verlässt. Beim Abmelden wird sie gelöscht.\n\nOhne Server (eine Option des Anmeldebildschirms) sind deine Daten nur auf deinem Gerät, genauso verschlüsselt, und werden nirgendwohin gesendet. Niemand sonst bewahrt eine Kopie auf: Du bist dafür verantwortlich, sie regelmäßig zu exportieren. Löschst du sie auf der Seite Sicherheit, sind sie endgültig weg.';
 
   @override
   String get legal_privacySharingTitle => 'Weitergabe';
@@ -1583,4 +1583,76 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get register_legalNotice =>
       'Mit der Registrierung akzeptierst du die Nutzungsbedingungen und die Datenschutzerklärung.';
+
+  @override
+  String get login_useWithoutServer => 'Ohne Server verwenden';
+
+  @override
+  String get localMode_title => 'HOML ohne Server verwenden';
+
+  @override
+  String get localMode_intro =>
+      'Kein Konto, kein Server: HOML läuft allein auf diesem Handy.';
+
+  @override
+  String get localMode_onlyHere =>
+      'Deine Daten bleiben nur auf diesem Handy. Niemand sonst bewahrt eine Kopie davon auf.';
+
+  @override
+  String get localMode_responsible =>
+      'Du bist dafür verantwortlich: Geht das Handy verloren oder kaputt, wird es zurückgesetzt oder die App deinstalliert, sind sie weg.';
+
+  @override
+  String get localMode_export =>
+      'Exportiere sie regelmäßig (Seite Sicherheit) und bewahre die Datei an einem sicheren Ort auf, nicht auf diesem Handy.';
+
+  @override
+  String get localMode_understood =>
+      'Ich habe verstanden, dass meine Daten nur auf diesem Gerät sind';
+
+  @override
+  String get localMode_start => 'Starten';
+
+  @override
+  String get localMode_cannotOpen =>
+      'Die Daten auf diesem Gerät können nicht geöffnet werden';
+
+  @override
+  String get localMode_drawerIdentity => 'Nur auf diesem Gerät';
+
+  @override
+  String get localMode_drawerTitle => 'Ohne Server';
+
+  @override
+  String get localMode_drawerOn =>
+      'Deine Daten bleiben auf diesem Handy. Exportiere sie regelmäßig.';
+
+  @override
+  String get localMode_about => 'Ohne Server: Die Daten sind auf diesem Gerät';
+
+  @override
+  String get localMode_erase => 'Daten auf diesem Gerät löschen';
+
+  @override
+  String get localMode_eraseTitle => 'Alles löschen?';
+
+  @override
+  String get localMode_eraseInfo =>
+      'Deine Kategorien, Tags und Ereignisse auf diesem Gerät werden endgültig gelöscht. Ohne Server gibt es keine andere Kopie: Exportiere sie vorher, wenn du sie behalten willst.';
+
+  @override
+  String get localMode_eraseConfirm => 'Löschen';
+
+  @override
+  String get localMode_erased => 'Die Daten auf diesem Gerät wurden gelöscht';
+
+  @override
+  String get localMode_unreadableTitle => 'Ein neues Tagebuch beginnen?';
+
+  @override
+  String get localMode_unreadableInfo =>
+      'Die ohne Server auf diesem Gerät gespeicherten Daten lassen sich nicht mehr öffnen: Ihr Schlüssel ist weg, zum Beispiel nachdem die App aus einer Sicherung wiederhergestellt wurde. Nichts kann sie mehr lesen. Stattdessen ein neues, leeres Tagebuch beginnen?';
+
+  @override
+  String get localMode_startOver => 'Neu beginnen';
 }

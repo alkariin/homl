@@ -910,7 +910,8 @@ The menu button of the home app bar opens `HomeDrawer`
 (`lib/pages/home/view/home_drawer.dart`): the signed-in email under the logo,
 then every destination and setting on one level — **Security**, **Language**,
 **Appearance**, **Home screen**, **Terms & privacy** — and, closing the list,
-**About** (the app and server versions, the server address). The three
+**About** (the app and server versions, the server address; without a server,
+the app version only — see "No-server mode"). The three
 settings open their picker dialog straight from the drawer and show their
 current value under the label (the language needs none: the drawer is written
 in it); there is no Settings page any more. The drawer owns a `SettingsCubit`
@@ -1024,7 +1025,34 @@ protection and merge rules: [homl-web/docs/data-export.md](../homl-web/docs/data
   Security row (`exportData`), the password switch on; "Later" closes it.
   Both count: it comes once per device (`LocalStorageKey.exportReminderCount`
   holds the number of events at the reminder or at the last export saved,
-  kept across logouts), and an earlier export counts as one.
+  kept across logouts), and an earlier export counts as one. Without a server
+  it comes back every 50 new events (`repeat: LocalMode.enabled`).
+
+## No-server mode
+
+"Use without a server" on the sign-in screen runs the app on this device's
+data only, with no account: [homl-web/docs/local-mode.md](../homl-web/docs/local-mode.md).
+
+- `LocalModeDialog` (`lib/pages/login/view/local_mode_dialog.dart`) warns
+  first: the data stays on the phone, the user keeps it safe, exporting is
+  the backup. **Start** waits for the "I understand" box.
+- `LocalMode` (`lib/helpers/local_mode.dart`) is the device setting, read in
+  `main.dart` before the `Api` exists. `UsersRepository.useWithoutServer`
+  turns it on and signs in; `eraseLocalData` deletes the data and goes back
+  to the sign-in screen (`AuthenticationStatus.localDataErased`).
+- `Api.useLocalServer` swaps Dio's adapter for `LocalServerAdapter`
+  (`lib/data/local/local_server.dart`): every repository, the outbox and the
+  conditional reads keep working, answered by `LocalServer` with the
+  backend's rules (`local_database.dart`). The reachability is held online,
+  so no offline icon and no pending count. `useNetwork` puts the network
+  back.
+- The data is one sealed file (`local.bin`, its own key
+  `LocalStorageKey.localDataKey`), outside the offline cache, which session
+  ends wipe.
+- In the drawer, "On this device only" replaces the email, a ticked
+  **Without a server** row shows the mode, and **About** leaves out the
+  server. The Security page keeps export and import only, plus **Erase the
+  data on this device**.
 
 ## Offline cache & local search
 

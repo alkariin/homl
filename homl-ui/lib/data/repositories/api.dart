@@ -7,10 +7,12 @@ import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
+import 'package:homl/data/local/local_server.dart';
 import 'package:homl/data/sync/outbox.dart';
 import 'package:homl/helpers/biometric_storage.dart' as biometric;
 import 'package:homl/helpers/e2ee.dart';
 import 'package:homl/helpers/encryption.dart' as encryption;
+import 'package:homl/helpers/local_mode.dart';
 import 'package:homl/helpers/local_storage_manager.dart';
 import 'package:homl/helpers/pin_verifier.dart';
 import 'package:homl/helpers/server_address.dart';
@@ -40,6 +42,10 @@ enum AuthenticationStatus {
   /// destination as [unauthenticated], plus a confirmation toast on the login
   /// screen. Emitted only by `UsersRepository.deleteAccount`.
   accountDeleted,
+
+  /// The no-server data of this device was just erased: the login screen,
+  /// with a toast saying so. Emitted only by `UsersRepository.eraseLocalData`.
+  localDataErased,
 }
 
 /// Outcome of a PIN authentication attempt, carrying the lockout information
@@ -92,6 +98,10 @@ class Api {
 
   late Dio api;
   String? accessToken;
+
+  /// What the requests go through with a server, kept while the
+  /// [LocalServerAdapter] takes its place ([useLocalServer]).
+  HttpClientAdapter? _networkAdapter;
   late final StreamController<AuthenticationStatus> _controller;
 
   /// The server the requests go to (helpers/server_address.dart); empty
@@ -150,6 +160,29 @@ class Api {
   /// on the previous one.
   void useServer(String apiBaseUrl) {
     api.options.baseUrl = apiBaseUrl;
+    _reachability.markUnknown();
+  }
+
+  /// Answers every request on this device from now on: the no-server mode
+  /// (homl-web/docs/local-mode.md). There is no session to renew and no
+  /// server to be away from: the app counts as online, so nothing says
+  /// "server unreachable" and nothing waits in the outbox.
+  void useLocalServer() {
+    accessToken = null;
+    holdSecondFactor();
+    _stopProbing();
+    if (api.httpClientAdapter is! LocalServerAdapter) {
+      _networkAdapter = api.httpClientAdapter;
+      api.httpClientAdapter = LocalServerAdapter();
+    }
+    _reachability.markOnline();
+  }
+
+  /// Back to the network, signed out: leaving the no-server mode.
+  void useNetwork() {
+    final network = _networkAdapter;
+    if (network != null) api.httpClientAdapter = network;
+    _networkAdapter = null;
     _reachability.markUnknown();
   }
 
@@ -691,6 +724,7 @@ class Api {
     ));
 
     _reachability.checker = _probeNow;
+    if (LocalMode.enabled) useLocalServer();
 
     if (initFromStorage) {
       unawaited(restoreSession());
@@ -797,6 +831,14 @@ class Api {
           await LocalStorageManager.getValue(LocalStorageKey.pinKeypair);
       final refreshToken =
           await LocalStorageManager.getValue(LocalStorageKey.refreshToken);
+
+      // Without a server there is no session to renew: the data of this
+      // device opens directly.
+      if (LocalMode.enabled) {
+        useLocalServer();
+        _controller.add(AuthenticationStatus.authenticated);
+        return;
+      }
 
       // No server to renew it with (a build without a default one, installed
       // over a build that had it): the login screen asks for the address, and

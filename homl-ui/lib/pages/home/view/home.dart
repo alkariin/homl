@@ -16,6 +16,7 @@ import 'package:homl/data/repositories/settings.repository.dart';
 import 'package:homl/data/repositories/tags.repository.dart';
 import 'package:homl/data/sync/outbox.dart';
 import 'package:homl/helpers/app_message.dart';
+import 'package:homl/helpers/local_mode.dart';
 import 'package:homl/helpers/server_reachability.dart';
 import 'package:homl/helpers/toast.dart';
 import 'package:homl/pages/account/view/export_reminder_dialog.dart';
@@ -169,7 +170,10 @@ class _HomeViewState extends State<HomeView>
     if (!_eventJustCreated || _reminding) return;
     _reminding = true;
     try {
-      await remindToExport(context, context.read<HomeCubit>());
+      // Without a server, this device holds the only copy: the reminder
+      // comes back every 50 events.
+      await remindToExport(context, context.read<HomeCubit>(),
+          repeat: LocalMode.enabled);
     } finally {
       _reminding = false;
     }

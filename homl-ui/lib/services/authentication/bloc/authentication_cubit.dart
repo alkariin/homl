@@ -48,6 +48,8 @@ class AuthenticationCubit extends Cubit<AuthenticationState> {
         return emit(const AuthenticationState.unauthenticated());
       case AuthenticationStatus.accountDeleted:
         return emit(const AuthenticationState.accountDeleted());
+      case AuthenticationStatus.localDataErased:
+        return emit(const AuthenticationState.localDataErased());
       case AuthenticationStatus.authenticated:
         // We do it directly now to know asap the default screen of the user.
         // Offline, these are the cached settings (null if none was cached:

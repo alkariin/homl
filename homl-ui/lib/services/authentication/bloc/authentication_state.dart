@@ -32,6 +32,9 @@ class AuthenticationState extends Equatable {
   const AuthenticationState.accountDeleted()
       : this._(status: AuthenticationStatus.accountDeleted);
 
+  const AuthenticationState.localDataErased()
+      : this._(status: AuthenticationStatus.localDataErased);
+
   @override
   List<Object> get props {
     if (settings == null) return [status];

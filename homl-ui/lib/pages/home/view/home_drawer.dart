@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:homl/components/logo.dart';
 import 'package:homl/data/repositories/settings.repository.dart';
 import 'package:homl/helpers/app_message.dart';
+import 'package:homl/helpers/local_mode.dart';
 import 'package:homl/helpers/server_address.dart';
 import 'package:homl/helpers/theme.dart';
 import 'package:homl/helpers/toast.dart';
@@ -19,13 +20,17 @@ import 'package:homl/pages/settings/view/home_tab_dialog.dart';
 import 'package:homl/pages/settings/view/language_dialog.dart';
 
 /// "App 0.1.0+1 · Server v0.1.0", each half only once known; the server half
-/// turns into "unreachable" when /healthz did not answer.
-String versionSummary(AppLocalizations l10n, SettingsState state) {
+/// turns into "unreachable" when /healthz did not answer, and is left out
+/// without a server ([withServer] false).
+String versionSummary(AppLocalizations l10n, SettingsState state,
+    {bool withServer = true}) {
   final parts = <String>[];
   if (state.appVersion != null) {
     parts.add(l10n.settings_versionApp(state.appVersion!));
   }
-  if (state.serverVersion != null) {
+  if (!withServer) {
+    // Nothing to ask: the data is answered on this device.
+  } else if (state.serverVersion != null) {
     parts.add(l10n.settings_versionServer(state.serverVersion!));
   } else if (state.versionsLoaded) {
     parts.add(l10n.settings_versionServerUnavailable);
@@ -66,6 +71,7 @@ class _DrawerContent extends StatelessWidget {
     final email = context.select<HomeCubit, String>((c) => c.state.username);
     final settings = context.watch<SettingsCubit>().state;
     final muted = context.homl.ink.withValues(alpha: 0.5);
+    final local = LocalMode.enabled;
 
     return BlocListener<SettingsCubit, SettingsState>(
       listenWhen: (previous, current) =>
@@ -126,7 +132,7 @@ class _DrawerContent extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(left: 4),
                   child: Text(
-                    email,
+                    local ? localization.localMode_drawerIdentity : email,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13, color: muted),
@@ -143,6 +149,18 @@ class _DrawerContent extends StatelessWidget {
                   .push(AccountPage.route(context.read<HomeCubit>()));
             },
           ),
+          if (local)
+            ListTile(
+              key: const Key('drawer_localMode'),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              minLeadingWidth: 32,
+              leading: const Icon(Icons.smartphone_outlined, size: 22),
+              title: Text(localization.localMode_drawerTitle),
+              subtitle: Text(localization.localMode_drawerOn),
+              trailing: const Checkbox(value: true, onChanged: null),
+            ),
           _DrawerListTile(
             title: localization.settings_language,
             icon: Icons.translate,
@@ -191,8 +209,11 @@ class _DrawerContent extends StatelessWidget {
           ),
           _DrawerListTile(
             title: localization.settings_about,
-            subtitle: '${versionSummary(localization, settings)}'
-                '\n${displayServerAddress(ServerAddress.current)}',
+            subtitle: local
+                ? '${versionSummary(localization, settings, withServer: false)}'
+                    '\n${localization.localMode_about}'
+                : '${versionSummary(localization, settings)}'
+                    '\n${displayServerAddress(ServerAddress.current)}',
             icon: Icons.info_outline,
           ),
         ],

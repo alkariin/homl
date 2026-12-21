@@ -236,6 +236,15 @@ class _AppViewState extends State<AppView> with WidgetsBindingObserver {
                         AppLocalizations.of(context)!.account_deleted,
                         duration: const Duration(seconds: 5));
                     break;
+                  case AuthenticationStatus.localDataErased:
+                    _biometricDialogShown = false;
+                    unawaited(_navigator.pushAndRemoveUntil<void>(
+                        LoginPage.route(), (route) => false));
+                    // After the navigation, like accountDeleted.
+                    showToast(context,
+                        AppLocalizations.of(context)!.localMode_erased,
+                        duration: const Duration(seconds: 5));
+                    break;
                   case AuthenticationStatus.e2eeLocked:
                     // E2EE account without a matching local key: block the
                     // app on the restore-or-purge screen.

@@ -4,10 +4,12 @@ import 'dart:developer';
 import 'package:dio/dio.dart';
 import 'package:homl/data/models/device_session.dart';
 import 'package:homl/data/models/user.dart';
+import 'package:homl/data/local/local_server.dart';
 
 import 'package:homl/data/sync/outbox.dart';
 import 'package:homl/helpers/biometric_storage.dart';
 import 'package:homl/helpers/language.dart';
+import 'package:homl/helpers/local_mode.dart';
 import 'package:homl/helpers/local_storage_manager.dart';
 import 'package:homl/helpers/pin_verifier.dart';
 import 'package:homl/helpers/server_address.dart';
@@ -73,6 +75,35 @@ class UsersRepository {
     await ServerAddress.save(apiBaseUrl);
     apiInstance.useServer(apiBaseUrl);
     return check;
+  }
+
+  /// Starts using the app without a server (homl-web/docs/local-mode.md):
+  /// the data of the no-server mode already on this device, or a fresh
+  /// account in [language]. Signed out only. What a previous session left
+  /// in the local store goes: the data shown from now on is this device's.
+  /// [startOver] first deletes the device data, for data that cannot be
+  /// opened any more ([LocalDataUnreadable]).
+  Future<void> useWithoutServer(Language language,
+      {bool startOver = false}) async {
+    if (startOver) await LocalServer.instance.erase();
+    await LocalServer.instance.open(language: language.name);
+    await LocalStorageManager.clearDataCaches();
+    Outbox.instance.forget();
+    await LocalMode.set(true);
+    apiInstance.useLocalServer();
+    apiInstance.updateStatus(AuthenticationStatus.authenticated);
+  }
+
+  /// Erases the no-server data of this device for good, and goes back to
+  /// the login screen ([AuthenticationStatus.localDataErased]). The PIN and
+  /// fingerprint of the no-server mode go with it.
+  Future<void> eraseLocalData() async {
+    await LocalServer.instance.erase();
+    await LocalMode.set(false);
+    await LocalStorageManager.clearDataCaches();
+    Outbox.instance.forget();
+    apiInstance.useNetwork();
+    apiInstance.updateStatus(AuthenticationStatus.localDataErased);
   }
 
   Future<AuthenticationStatus> login(String username, String password) async {

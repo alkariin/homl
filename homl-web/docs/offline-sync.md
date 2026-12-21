@@ -10,7 +10,9 @@ offline writes exactly as to online ones.
 Related: [auth-flows.md](auth-flows.md) ("Client session": how the session
 survives without the server), [api.md](api.md) (the `clientId` of
 `POST /events` and `POST /categories`, `dataGeneration` in the settings),
-[e2ee.md](e2ee.md) §6.
+[e2ee.md](e2ee.md) §6. Without a server at all ([local-mode.md](local-mode.md))
+the same outbox answers on the device: every write is sent at once, the app
+counts as online, and nothing is ever pending.
 
 ## What works offline
 

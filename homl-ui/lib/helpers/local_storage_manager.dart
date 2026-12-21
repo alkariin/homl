@@ -38,6 +38,15 @@ enum LocalStorageKey {
   /// Kept across logouts and account deletion: the server is still there.
   serverUrl,
 
+  /// Set while the app runs without a server (helpers/local_mode.dart).
+  localMode,
+
+  /// The key sealing the no-server data (base64, data/local/local_server.dart).
+  /// Device only, like [localStoreKey], but never wiped with the local store
+  /// nor by [LocalStorageManager.clearAll]: the data it seals exists nowhere
+  /// else. Only erasing that data removes it.
+  localDataKey,
+
   /// How many events the account held at the last export reminder or export
   /// (helpers/export_reminder.dart). Kept across logouts: the reminder is
   /// about this device's habits, and comes once.
@@ -69,7 +78,8 @@ class LocalStorageManager {
       aOptions: _androidOptions);
 
   static FlutterSecureStorage _storageFor(LocalStorageKey key) =>
-      key == LocalStorageKey.localStoreKey
+      key == LocalStorageKey.localStoreKey ||
+              key == LocalStorageKey.localDataKey
           ? _deviceOnlyStorage
           : _secureStorage;
 
@@ -109,11 +119,16 @@ class LocalStorageManager {
   /// Removes every key this app owns, and the [LocalStore]. Account deletion
   /// only: unlike logout it also drops [LocalStorageKey.e2eeMasterKey], the
   /// PIN keypair and the fingerprint flag, because the account they unlock no
-  /// longer exists. The server address stays: the server does.
+  /// longer exists. The server address stays: the server does. So does the
+  /// no-server data waiting to move into an account, and its key
+  /// ([localDataKey]): it belongs to no account.
   static Future<void> clearAll() async {
     await LocalStore.instance.wipe();
     for (final key in LocalStorageKey.values) {
-      if (key == LocalStorageKey.serverUrl) continue;
+      if (key == LocalStorageKey.serverUrl ||
+          key == LocalStorageKey.localDataKey) {
+        continue;
+      }
       await remove(key);
     }
   }
