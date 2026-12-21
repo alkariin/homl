@@ -10,6 +10,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:homl/data/models/settings.dart';
 import 'package:homl/data/repositories/settings.repository.dart';
 import 'package:homl/helpers/language.dart';
+import 'package:homl/helpers/local_mode.dart';
 import 'package:homl/helpers/localizations.dart';
 import 'package:homl/helpers/theme.dart';
 import 'package:homl/l10n/app_localizations.dart';
@@ -47,6 +48,10 @@ void main() {
   tearDown(() => appCubit.close());
 
   Future<void> openDrawer(WidgetTester tester) async {
+    // Tall enough for every row: the list builds only what it shows.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final scaffold = GlobalKey<ScaffoldState>();
     await tester.pumpWidget(RepositoryProvider<SettingsRepository>.value(
       value: settingsRepository,
@@ -92,6 +97,39 @@ void main() {
     expect(find.textContaining('App 0.8.0+12 · Server v0.8.0'), findsOneWidget);
     expect(tester.widget<ListTile>(about).trailing, isNull);
     expect(tester.widget<ListTile>(about).onTap, isNull);
+
+    // With a server: the no-server mode is offered, off.
+    final localMode = find.byKey(const Key('drawer_localMode'));
+    expect(
+        find.descendant(of: localMode, matching: find.text('Without a server')),
+        findsOneWidget);
+    expect(
+        tester
+            .widget<Checkbox>(
+                find.descendant(of: localMode, matching: find.byType(Checkbox)))
+            .value,
+        isFalse);
+  });
+
+  testWidgets('without a server: the device, no server version',
+      (tester) async {
+    LocalMode.setForTesting(true);
+    addTearDown(() => LocalMode.setForTesting(false));
+    await openDrawer(tester);
+
+    expect(find.text('On this device only'), findsOneWidget);
+    expect(find.text('user@example.com'), findsNothing);
+    final localMode = find.byKey(const Key('drawer_localMode'));
+    expect(
+        tester
+            .widget<Checkbox>(
+                find.descendant(of: localMode, matching: find.byType(Checkbox)))
+            .value,
+        isTrue);
+    expect(find.textContaining('App 0.8.0+12'), findsOneWidget);
+    expect(find.textContaining('Server'), findsNothing);
+    expect(find.textContaining('No server: the data lives on this device'),
+        findsOneWidget);
   });
 
   testWidgets('the appearance shows the colors when they are not plain',

@@ -1641,4 +1641,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localMode_startOver => 'Start over';
+
+  @override
+  String get localSwitch_intro =>
+      'Your account goes on without a server: HOML then runs on this phone alone.';
+
+  @override
+  String get localSwitch_account =>
+      'Your data is copied to this phone, then your session ends. Your account on the server stays as it is.';
+
+  @override
+  String get localSwitch_drawerOff => 'Keep your data on this phone only';
+
+  @override
+  String get localSwitch_toDevice => 'Copying your data to this phone…';
+
+  @override
+  String get localSwitch_pendingChanges =>
+      'Some changes still wait to be sent: try again once they are.';
+
+  @override
+  String get localSwitch_offline =>
+      'The server is out of reach: try again once it answers.';
+
+  @override
+  String get localSwitch_toDeviceFailed =>
+      'Your data could not all be copied to this phone. Your account on the server is unchanged.';
+
+  @override
+  String get localSwitch_leaveTitle => 'Use a server again?';
+
+  @override
+  String get localSwitch_leaveInfo =>
+      'Sign in or create an account on a server: the data of this phone is then added to it, without duplicates, and erased from this phone once it is there. Until then it stays here, and \"Use without a server\" on the sign-in screen brings it back.';
+
+  @override
+  String get localSwitch_leave => 'Continue';
+
+  @override
+  String get localSwitch_waiting =>
+      'Sign in or create an account: the data of this phone will be added to it.';
+
+  @override
+  String get localSwitch_toAccount =>
+      'Adding the data of this phone to your account…';
+
+  @override
+  String get localSwitch_toAccountDone =>
+      'The data of this phone is now in your account';
+
+  @override
+  String localSwitch_toAccountPartly(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count items could not be added to your account: the data stays on this phone (\"Use without a server\" on the sign-in screen)',
+      one:
+          '1 item could not be added to your account: the data stays on this phone (\"Use without a server\" on the sign-in screen)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get localSwitch_toAccountLater =>
+      'The data of this phone could not all be added yet: it will be tried again on the next start';
 }

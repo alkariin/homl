@@ -451,5 +451,21 @@
   "localMode_erased": "Die Daten auf diesem Gerät wurden gelöscht",
   "localMode_unreadableTitle": "Ein neues Tagebuch beginnen?",
   "localMode_unreadableInfo": "Die ohne Server auf diesem Gerät gespeicherten Daten lassen sich nicht mehr öffnen: Ihr Schlüssel ist weg, zum Beispiel nachdem die App aus einer Sicherung wiederhergestellt wurde. Nichts kann sie mehr lesen. Stattdessen ein neues, leeres Tagebuch beginnen?",
-  "localMode_startOver": "Neu beginnen"
+  "localMode_startOver": "Neu beginnen",
+
+  "localSwitch_intro": "Dein Konto läuft ohne Server weiter: HOML läuft dann allein auf diesem Handy.",
+  "localSwitch_account": "Deine Daten werden auf dieses Handy kopiert, dann wird deine Sitzung beendet. Dein Konto auf dem Server bleibt, wie es ist.",
+  "localSwitch_drawerOff": "Deine Daten nur auf diesem Handy behalten",
+  "localSwitch_toDevice": "Deine Daten werden auf dieses Handy kopiert…",
+  "localSwitch_pendingChanges": "Einige Änderungen warten noch darauf, gesendet zu werden: Versuche es erneut, sobald sie gesendet sind.",
+  "localSwitch_offline": "Der Server ist nicht erreichbar: Versuche es erneut, sobald er antwortet.",
+  "localSwitch_toDeviceFailed": "Deine Daten konnten nicht vollständig auf dieses Handy kopiert werden. Dein Konto auf dem Server ist unverändert.",
+  "localSwitch_leaveTitle": "Wieder einen Server verwenden?",
+  "localSwitch_leaveInfo": "Melde dich an oder erstelle ein Konto auf einem Server: Die Daten dieses Handys werden dann hinzugefügt, ohne Duplikate, und danach von diesem Handy gelöscht. Bis dahin bleiben sie hier, und „Ohne Server verwenden“ auf dem Anmeldebildschirm holt sie zurück.",
+  "localSwitch_leave": "Weiter",
+  "localSwitch_waiting": "Melde dich an oder erstelle ein Konto: Die Daten dieses Handys werden ihm hinzugefügt.",
+  "localSwitch_toAccount": "Die Daten dieses Handys werden deinem Konto hinzugefügt…",
+  "localSwitch_toAccountDone": "Die Daten dieses Handys sind jetzt in deinem Konto",
+  "localSwitch_toAccountPartly": "{count, plural, =1{1 Element konnte deinem Konto nicht hinzugefügt werden: Die Daten bleiben auf diesem Handy („Ohne Server verwenden“ auf dem Anmeldebildschirm)} other{{count} Elemente konnten deinem Konto nicht hinzugefügt werden: Die Daten bleiben auf diesem Handy („Ohne Server verwenden“ auf dem Anmeldebildschirm)}}",
+  "localSwitch_toAccountLater": "Die Daten dieses Handys konnten noch nicht vollständig hinzugefügt werden: neuer Versuch beim nächsten Start"
 }

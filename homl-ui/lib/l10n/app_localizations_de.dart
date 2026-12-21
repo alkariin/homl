@@ -1655,4 +1655,71 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get localMode_startOver => 'Neu beginnen';
+
+  @override
+  String get localSwitch_intro =>
+      'Dein Konto läuft ohne Server weiter: HOML läuft dann allein auf diesem Handy.';
+
+  @override
+  String get localSwitch_account =>
+      'Deine Daten werden auf dieses Handy kopiert, dann wird deine Sitzung beendet. Dein Konto auf dem Server bleibt, wie es ist.';
+
+  @override
+  String get localSwitch_drawerOff =>
+      'Deine Daten nur auf diesem Handy behalten';
+
+  @override
+  String get localSwitch_toDevice =>
+      'Deine Daten werden auf dieses Handy kopiert…';
+
+  @override
+  String get localSwitch_pendingChanges =>
+      'Einige Änderungen warten noch darauf, gesendet zu werden: Versuche es erneut, sobald sie gesendet sind.';
+
+  @override
+  String get localSwitch_offline =>
+      'Der Server ist nicht erreichbar: Versuche es erneut, sobald er antwortet.';
+
+  @override
+  String get localSwitch_toDeviceFailed =>
+      'Deine Daten konnten nicht vollständig auf dieses Handy kopiert werden. Dein Konto auf dem Server ist unverändert.';
+
+  @override
+  String get localSwitch_leaveTitle => 'Wieder einen Server verwenden?';
+
+  @override
+  String get localSwitch_leaveInfo =>
+      'Melde dich an oder erstelle ein Konto auf einem Server: Die Daten dieses Handys werden dann hinzugefügt, ohne Duplikate, und danach von diesem Handy gelöscht. Bis dahin bleiben sie hier, und „Ohne Server verwenden“ auf dem Anmeldebildschirm holt sie zurück.';
+
+  @override
+  String get localSwitch_leave => 'Weiter';
+
+  @override
+  String get localSwitch_waiting =>
+      'Melde dich an oder erstelle ein Konto: Die Daten dieses Handys werden ihm hinzugefügt.';
+
+  @override
+  String get localSwitch_toAccount =>
+      'Die Daten dieses Handys werden deinem Konto hinzugefügt…';
+
+  @override
+  String get localSwitch_toAccountDone =>
+      'Die Daten dieses Handys sind jetzt in deinem Konto';
+
+  @override
+  String localSwitch_toAccountPartly(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Elemente konnten deinem Konto nicht hinzugefügt werden: Die Daten bleiben auf diesem Handy („Ohne Server verwenden“ auf dem Anmeldebildschirm)',
+      one:
+          '1 Element konnte deinem Konto nicht hinzugefügt werden: Die Daten bleiben auf diesem Handy („Ohne Server verwenden“ auf dem Anmeldebildschirm)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get localSwitch_toAccountLater =>
+      'Die Daten dieses Handys konnten noch nicht vollständig hinzugefügt werden: neuer Versuch beim nächsten Start';
 }

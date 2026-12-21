@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:homl/data/models/device_session.dart';
 import 'package:homl/data/models/user.dart';
 import 'package:homl/data/local/local_server.dart';
+import 'package:homl/data/local/local_transfer.dart';
 
 import 'package:homl/data/sync/outbox.dart';
 import 'package:homl/helpers/biometric_storage.dart';
@@ -87,6 +88,8 @@ class UsersRepository {
       {bool startOver = false}) async {
     if (startOver) await LocalServer.instance.erase();
     await LocalServer.instance.open(language: language.name);
+    // Back to the device data: it no longer waits for an account.
+    await LocalTransfer.cancel();
     await LocalStorageManager.clearDataCaches();
     Outbox.instance.forget();
     await LocalMode.set(true);
@@ -99,11 +102,23 @@ class UsersRepository {
   /// fingerprint of the no-server mode go with it.
   Future<void> eraseLocalData() async {
     await LocalServer.instance.erase();
+    await LocalTransfer.cancel();
     await LocalMode.set(false);
     await LocalStorageManager.clearDataCaches();
     Outbox.instance.forget();
     apiInstance.useNetwork();
     apiInstance.updateStatus(AuthenticationStatus.localDataErased);
+  }
+
+  /// Leaves the no-server mode for a server: the sign-in screen, the device
+  /// data kept to move into the next account signed in ([LocalTransfer]).
+  Future<void> leaveLocalMode() async {
+    await LocalTransfer.markForNextAccount();
+    await LocalMode.set(false);
+    await LocalStorageManager.clearDataCaches();
+    Outbox.instance.forget();
+    apiInstance.useNetwork();
+    apiInstance.updateStatus(AuthenticationStatus.unauthenticated);
   }
 
   Future<AuthenticationStatus> login(String username, String password) async {

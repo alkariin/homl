@@ -86,9 +86,10 @@ shows a toast: trying again may work.
 
 ## In the app
 
-- **Drawer**: "On this device only" in place of the email; a **Without a
-  server** row, ticked; **About** shows the app version and "No server: the
-  data lives on this device" in place of the server version and address.
+- **Drawer**: "On this device only" in place of the email; the **Without a
+  server** row, ticked (see "Switching" for what a tap does); **About** shows
+  the app version and "No server: the data lives on this device" in place of
+  the server version and address.
 - **Security page**: export and import only. Password, PIN, fingerprint,
   signed-in devices, end-to-end encryption, logout and account deletion
   belong to a server account and are hidden. **Erase the data on this
@@ -98,14 +99,67 @@ shows a toast: trying again may work.
   50 new events, since the device holds the only copy.
 - **Terms & privacy**: a paragraph of "On your device" covers this mode.
 
+## Switching
+
+The drawer's **Without a server** row is there with an account too, not
+ticked. A tap switches, both ways, after a dialog
+(`homl-ui/lib/pages/home/view/local_switch.dart`,
+`homl-ui/lib/data/local/local_transfer.dart`). Both directions move the data
+with the import of [data-export.md](data-export.md): what the target already
+holds is skipped, so nothing is doubled, and a move cut short is finished by
+running it again.
+
+### From an account to this device
+
+The same warning as on the sign-in screen, which also says that the data is
+copied to this phone, the session then ends, and the account on the server
+stays as it is. Then:
+
+1. The server must answer and no change may wait in the outbox (a toast
+   says which, and nothing changes): the copy is the account as the server
+   holds it. Its categories and events are read fresh and kept in memory as
+   an export file, decrypted for an E2EE account.
+2. The device data opens (data already there from an earlier run is kept,
+   and the account's data is added to it). Data that cannot be opened stops
+   the move here, still signed in.
+3. `POST /logout`, then the session closes on the device as on a logout
+   (`Api.closeSession`: tokens, offline cache, offline PIN; the PIN keypair
+   and the E2EE seed stay), without going to the sign-in screen.
+4. The mode turns on, the account's language and home tab are copied, and
+   the file is imported into the device data. The app then reopens on it.
+
+Nothing is deleted on the server. Signing in again later finds the account
+as it was at the switch.
+
+### From this device to an account
+
+A dialog says what happens: sign in or create an account on a server; the
+device data is then added to it, without duplicates, and erased from the
+device once there. Until then it stays, and **Use without a server** on the
+sign-in screen brings it back (and cancels the move).
+
+1. The mode turns off and the app goes to the sign-in screen, which says
+   that the device data will be added to the account. The device records
+   that a move waits (`LocalStorageKey.localTransfer`: `next`).
+2. The first account signed in claims it: the flag becomes that account's
+   id, read from the refresh token, and no other account on the device ever
+   receives the data.
+3. Once the home screen of that account opens (past the E2EE gate), a
+   progress dialog that cannot be dismissed adds the device data to it. An
+   E2EE account takes it only with its key unlocked, so the import
+   encrypts it like any write.
+4. Done: the device data and the flag are erased, and a toast says so. If
+   the server refused part of it (`ImportReport.skipped`), the device keeps
+   its copy and the toast says where to find it. Out of reach or cut short:
+   the device keeps everything, and the move runs again on the next start
+   of that account's home.
+
+Deleting the account the data waits for drops the flag
+(`LocalStorageManager.clearAll`): the data stays on the device, opened again
+by **Use without a server**.
+
 ## Not yet
 
-- Switching a signed-in account to this mode from the drawer (copy its data
-  to the device, close the session), and leaving it for an account, the data
-  then merged into it with the import rules and the local copy erased.
 - A PIN and a fingerprint checked on the device only, with a growing delay
   after wrong PINs in place of a lockout: there is no server password to
   recover with.
-
-Meanwhile, leaving the mode keeps the data: export it, erase the device data,
-sign in, and import the file.

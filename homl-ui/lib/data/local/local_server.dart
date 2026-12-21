@@ -3,11 +3,14 @@ import 'dart:developer';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' hide Category;
 
 import 'package:homl/data/local/local_database.dart';
+import 'package:homl/data/models/category.dart';
+import 'package:homl/data/models/event.dart';
 import 'package:homl/data/store/blob_store.dart';
 import 'package:homl/data/sync/outbox.dart' show newClientId;
+import 'package:homl/data/transfer/export_file.dart';
 import 'package:homl/helpers/local_storage_manager.dart';
 
 /// The no-server data could not be opened: sealed under a key that is gone,
@@ -141,6 +144,20 @@ class LocalServer {
 
   /// How many events the data holds; null before it was opened.
   int? get eventCount => _database?.eventCount;
+
+  /// The data of this device as an export file, read here and not through
+  /// the Api: for its move into an account (local_transfer.dart), while the
+  /// requests go to the network. Null when the device holds none. Throws
+  /// [LocalDataUnreadable] for data that cannot be opened.
+  Future<ExportFile?> snapshot() => _serialized(() async {
+        if (_database == null && !await _file.exists()) return null;
+        final database = await _load();
+        return ExportFile.fromData(
+          [for (final json in database.categories()) Category.fromJson(json)],
+          [for (final json in database.events()) Event.fromJson(json)],
+          exportedAt: DateTime.now(),
+        );
+      });
 
   Future<LocalDatabase> _load({String language = 'en'}) async {
     final loaded = _database;

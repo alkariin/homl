@@ -1053,6 +1053,14 @@ data only, with no account: [homl-web/docs/local-mode.md](../homl-web/docs/local
   **Without a server** row shows the mode, and **About** leaves out the
   server. The Security page keeps export and import only, plus **Erase the
   data on this device**.
+- The drawer row switches both ways (`lib/pages/home/view/local_switch.dart`
+  over `lib/data/local/local_transfer.dart`). An account moves to the device
+  online with nothing pending: its data is read fresh, `POST /logout` and
+  `Api.closeSession` end the session without the sign-in screen, then the
+  data is imported into the device data. Leaving marks the device data for
+  the next account signed in (`LocalStorageKey.localTransfer`, then bound to
+  that account's id from `signedInAccountId`); `HomeView` moves it there
+  after the E2EE gate, with a progress dialog, and erases it once done.
 
 ## Offline cache & local search
 

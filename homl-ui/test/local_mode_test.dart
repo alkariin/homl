@@ -11,6 +11,7 @@ import 'package:homl/helpers/language.dart';
 import 'package:homl/helpers/local_mode.dart';
 import 'package:homl/helpers/server_reachability.dart';
 import 'package:homl/l10n/app_localizations.dart';
+import 'package:homl/pages/home/view/local_switch.dart';
 import 'package:homl/pages/login/view/local_mode_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -155,14 +156,16 @@ void main() {
   });
 
   group('the warning before starting', () {
-    Future<Future<bool>> open(WidgetTester tester) async {
+    Future<Future<bool>> open(WidgetTester tester,
+        {Future<bool> Function(BuildContext)? show}) async {
       late Future<bool> result;
       await tester.pumpWidget(MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () => result = LocalModeDialog.show(context),
+            onPressed: () =>
+                result = (show ?? LocalModeDialog.show).call(context),
             child: const Text('open'),
           ),
         ),
@@ -189,6 +192,28 @@ void main() {
       await tester.tap(find.byKey(const Key('localMode_understood')));
       await tester.pump();
       await tester.tap(start);
+      await tester.pumpAndSettle();
+
+      expect(await result, isTrue);
+    });
+
+    testWidgets('from an account, says the account stays', (tester) async {
+      await open(tester,
+          show: (context) => LocalModeDialog.show(context, fromAccount: true));
+
+      expect(find.textContaining('Your account goes on without a server'),
+          findsOneWidget);
+      expect(find.textContaining('Your account on the server stays as it is'),
+          findsOneWidget);
+      expect(find.textContaining('You are responsible'), findsOneWidget);
+    });
+
+    testWidgets('leaving says where the data goes', (tester) async {
+      final result = await open(tester, show: LeaveLocalModeDialog.show);
+
+      expect(find.textContaining('added to it, without duplicates'),
+          findsOneWidget);
+      await tester.tap(find.byKey(const Key('localSwitch_leave')));
       await tester.pumpAndSettle();
 
       expect(await result, isTrue);

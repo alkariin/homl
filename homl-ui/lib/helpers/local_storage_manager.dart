@@ -47,6 +47,12 @@ enum LocalStorageKey {
   /// else. Only erasing that data removes it.
   localDataKey,
 
+  /// Set when the app left the no-server mode for an account: the device
+  /// data then moves into the next account signed in
+  /// (data/local/local_transfer.dart). `next` until that sign-in, then the
+  /// id of that account, the only one it may move into.
+  localTransfer,
+
   /// How many events the account held at the last export reminder or export
   /// (helpers/export_reminder.dart). Kept across logouts: the reminder is
   /// about this device's habits, and comes once.
