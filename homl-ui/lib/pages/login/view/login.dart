@@ -7,8 +7,10 @@ import 'package:homl/helpers/server_address.dart';
 import 'package:homl/helpers/toast.dart';
 import 'package:homl/helpers/validations.dart';
 import 'package:homl/l10n/app_localizations.dart';
+import 'package:homl/pages/app/bloc/app_cubit.dart';
 import 'package:homl/pages/forgot_password/view/forgot_password.dart';
 import 'package:homl/pages/login/bloc/login_cubit.dart';
+import 'package:homl/pages/login/view/local_mode_dialog.dart';
 import 'package:homl/pages/login/view/server_dialog.dart';
 import 'package:homl/pages/register/view/register.dart';
 
@@ -74,6 +76,23 @@ class _LoginViewState extends State<LoginView> {
   Future<void> _withServer(VoidCallback action) async {
     if (!ServerAddress.isSet && await _pickServer() == null) return;
     if (mounted) action();
+  }
+
+  /// No server: once the user agreed to keep the data safe, the app opens on
+  /// this device's data, in the language of this screen the first time.
+  Future<void> _useWithoutServer() async {
+    final localization = AppLocalizations.of(context)!;
+    final loginCubit = context.read<LoginCubit>();
+    final language = context.read<AppCubit>().state.locale;
+    if (!await LocalModeDialog.show(context)) return;
+    var outcome = await loginCubit.useWithoutServer(language);
+    if (outcome == LocalStart.unreadable && mounted) {
+      if (!await LocalModeDialog.confirmStartOver(context)) return;
+      outcome = await loginCubit.useWithoutServer(language, startOver: true);
+    }
+    if (outcome != LocalStart.started && mounted) {
+      showToast(context, localization.localMode_cannotOpen, isError: true);
+    }
   }
 
   @override
@@ -158,6 +177,11 @@ class _LoginViewState extends State<LoginView> {
                       label: Text(ServerAddress.isSet
                           ? displayServerAddress(ServerAddress.current)
                           : localization.login_serverChoose)),
+                  TextButton.icon(
+                      key: const Key('login_local'),
+                      onPressed: _useWithoutServer,
+                      icon: const Icon(Icons.smartphone_outlined, size: 18),
+                      label: Text(localization.login_useWithoutServer)),
                 ],
               ),
             ),

@@ -761,7 +761,7 @@
   "legal_privacySecurityTitle": "Encryption",
   "legal_privacySecurityBody": "Category names, tag names and event descriptions are encrypted at rest on the server. With end-to-end encryption (optional, on the Security page), they are encrypted on your device and the server cannot read them; the dates of your events stay readable by the server. Connections are encrypted when the server is reached over HTTPS; the app warns you when it is not.",
   "legal_privacyDeviceTitle": "On your device",
-  "legal_privacyDeviceBody": "To work offline, the app keeps a copy of your data on your device, encrypted with a key that never leaves it. Logging out erases it.",
+  "legal_privacyDeviceBody": "To work offline, the app keeps a copy of your data on your device, encrypted with a key that never leaves it. Logging out erases it.\n\nWithout a server (an option of the sign-in screen), your data lives on your device only, encrypted the same way, and is sent nowhere. Nobody else keeps a copy: you are responsible for exporting it regularly. Erasing it from the Security page deletes it for good.",
   "legal_privacySharingTitle": "Sharing",
   "legal_privacySharingBody": "Your data is passed on to no one, except: the email provider the operator uses to send the app's emails (it sees your address and the message), the company hosting the server if the operator uses one, and authorities where the law requires it. The app contacts no other service: the link to a new version only opens if you tap it.",
   "legal_privacyRetentionTitle": "How long",
@@ -773,5 +773,27 @@
   "register_legalNotice": "By creating an account, you accept the terms of use and the privacy policy.",
   "@register_legalNotice": {
     "description": "Under the sign-up button; tapping it opens the terms & privacy page."
-  }
+  },
+
+  "login_useWithoutServer": "Use without a server",
+  "localMode_title": "Use HOML without a server",
+  "localMode_intro": "No account, no server: HOML runs on this phone alone.",
+  "localMode_onlyHere": "Your data stays on this phone only. Nobody else keeps a copy of it.",
+  "localMode_responsible": "You are responsible for it: if the phone is lost, broken or reset, or the app uninstalled, it is gone.",
+  "localMode_export": "Export it regularly (Security page) and keep the file somewhere safe, away from this phone.",
+  "localMode_understood": "I understand that my data lives on this device only",
+  "localMode_start": "Start",
+  "localMode_cannotOpen": "The data on this device cannot be opened",
+  "localMode_drawerIdentity": "On this device only",
+  "localMode_drawerTitle": "Without a server",
+  "localMode_drawerOn": "Your data stays on this phone. Export it regularly.",
+  "localMode_about": "No server: the data lives on this device",
+  "localMode_erase": "Erase the data on this device",
+  "localMode_eraseTitle": "Erase everything?",
+  "localMode_eraseInfo": "Your categories, tags and events on this device are deleted for good. Without a server there is no other copy: export them first if you want to keep them.",
+  "localMode_eraseConfirm": "Erase",
+  "localMode_erased": "The data on this device was erased",
+  "localMode_unreadableTitle": "Start a new journal?",
+  "localMode_unreadableInfo": "The data kept on this device without a server can no longer be opened: its key is gone, for example after the app was restored from a backup. Nothing can read it again. Start a new, empty journal in its place?",
+  "localMode_startOver": "Start over"
 }

@@ -126,8 +126,11 @@ void main() {
     expect(t.adapter.lastBody, {'password': 'Delete1234!'});
     // The E2EE seed and the PIN keypair are the ones logout keeps on purpose.
     // The server address stays: a setting of the device, not of the account.
+    // So does the key of the no-server data, which belongs to no account.
     expect(storage, {
-      LocalStorageKey.serverUrl.name: 'value-${LocalStorageKey.serverUrl.name}'
+      LocalStorageKey.serverUrl.name: 'value-${LocalStorageKey.serverUrl.name}',
+      LocalStorageKey.localDataKey.name:
+          'value-${LocalStorageKey.localDataKey.name}',
     });
     expect(t.api.accessToken, isNull);
     expect(statuses, contains(AuthenticationStatus.accountDeleted));

@@ -1537,7 +1537,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get legal_privacyDeviceBody =>
-      'To work offline, the app keeps a copy of your data on your device, encrypted with a key that never leaves it. Logging out erases it.';
+      'To work offline, the app keeps a copy of your data on your device, encrypted with a key that never leaves it. Logging out erases it.\n\nWithout a server (an option of the sign-in screen), your data lives on your device only, encrypted the same way, and is sent nowhere. Nobody else keeps a copy: you are responsible for exporting it regularly. Erasing it from the Security page deletes it for good.';
 
   @override
   String get legal_privacySharingTitle => 'Sharing';
@@ -1570,4 +1570,75 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get register_legalNotice =>
       'By creating an account, you accept the terms of use and the privacy policy.';
+
+  @override
+  String get login_useWithoutServer => 'Use without a server';
+
+  @override
+  String get localMode_title => 'Use HOML without a server';
+
+  @override
+  String get localMode_intro =>
+      'No account, no server: HOML runs on this phone alone.';
+
+  @override
+  String get localMode_onlyHere =>
+      'Your data stays on this phone only. Nobody else keeps a copy of it.';
+
+  @override
+  String get localMode_responsible =>
+      'You are responsible for it: if the phone is lost, broken or reset, or the app uninstalled, it is gone.';
+
+  @override
+  String get localMode_export =>
+      'Export it regularly (Security page) and keep the file somewhere safe, away from this phone.';
+
+  @override
+  String get localMode_understood =>
+      'I understand that my data lives on this device only';
+
+  @override
+  String get localMode_start => 'Start';
+
+  @override
+  String get localMode_cannotOpen => 'The data on this device cannot be opened';
+
+  @override
+  String get localMode_drawerIdentity => 'On this device only';
+
+  @override
+  String get localMode_drawerTitle => 'Without a server';
+
+  @override
+  String get localMode_drawerOn =>
+      'Your data stays on this phone. Export it regularly.';
+
+  @override
+  String get localMode_about => 'No server: the data lives on this device';
+
+  @override
+  String get localMode_erase => 'Erase the data on this device';
+
+  @override
+  String get localMode_eraseTitle => 'Erase everything?';
+
+  @override
+  String get localMode_eraseInfo =>
+      'Your categories, tags and events on this device are deleted for good. Without a server there is no other copy: export them first if you want to keep them.';
+
+  @override
+  String get localMode_eraseConfirm => 'Erase';
+
+  @override
+  String get localMode_erased => 'The data on this device was erased';
+
+  @override
+  String get localMode_unreadableTitle => 'Start a new journal?';
+
+  @override
+  String get localMode_unreadableInfo =>
+      'The data kept on this device without a server can no longer be opened: its key is gone, for example after the app was restored from a backup. Nothing can read it again. Start a new, empty journal in its place?';
+
+  @override
+  String get localMode_startOver => 'Start over';
 }

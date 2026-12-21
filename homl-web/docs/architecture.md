@@ -130,6 +130,12 @@ explicitly, since Redis has no cascade — see
 
 Schema migrations live in `db/migrations` (golang-migrate format).
 
+The app's no-server mode ([local-mode.md](local-mode.md)) answers the data
+routes on the device with the same rules as the application services, for a
+plain account (`homl-ui/lib/data/local/local_database.dart`). A rule changed
+in `src/internal/application` (names, synonyms, groups, periods, category
+deletion) is changed there too.
+
 ## Configuration
 
 Loaded from the environment (with `.env` fallback) by

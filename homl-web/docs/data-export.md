@@ -12,7 +12,8 @@ Related: [api.md](api.md) (the routes the import writes through),
 [e2ee.md](e2ee.md), [offline-sync.md](offline-sync.md),
 [default-categories.md](default-categories.md),
 [tag-synonyms.md](tag-synonyms.md), [tag-groups.md](tag-groups.md),
-[event-periods.md](event-periods.md).
+[event-periods.md](event-periods.md), [local-mode.md](local-mode.md) (without
+a server, the export is the only backup).
 
 ## What the file holds
 
@@ -150,6 +151,8 @@ a JSON envelope that names its parameters (`ExportSeal`):
   reminder, or at the last export saved, is kept on the device
   (`exportReminderCount`, kept across logouts), and an export made before the
   50th event counts as the reminder (`lib/helpers/export_reminder.dart`).
+  Without a server ([local-mode.md](local-mode.md)) the device holds the only
+  copy, so it comes back every 50 events after the last reminder or export.
 
 ## Import
 

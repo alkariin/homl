@@ -1542,7 +1542,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get legal_privacyDeviceBody =>
-      'Pour fonctionner hors ligne, l\'app garde une copie de tes données sur ton appareil, chiffrée avec une clé qui ne le quitte jamais. Te déconnecter l\'efface.';
+      'Pour fonctionner hors ligne, l\'app garde une copie de tes données sur ton appareil, chiffrée avec une clé qui ne le quitte jamais. Te déconnecter l\'efface.\n\nSans serveur (une option de l\'écran de connexion), tes données sont uniquement sur ton appareil, chiffrées de la même façon, et ne sont envoyées nulle part. Personne d\'autre n\'en garde une copie : c\'est à toi de les exporter régulièrement. Les effacer depuis la page Sécurité les supprime définitivement.';
 
   @override
   String get legal_privacySharingTitle => 'Partage';
@@ -1575,4 +1575,77 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get register_legalNotice =>
       'En créant un compte, tu acceptes les conditions d\'utilisation et la politique de protection des données.';
+
+  @override
+  String get login_useWithoutServer => 'Utiliser sans serveur';
+
+  @override
+  String get localMode_title => 'Utiliser HOML sans serveur';
+
+  @override
+  String get localMode_intro =>
+      'Pas de compte, pas de serveur : HOML tourne sur ce téléphone seul.';
+
+  @override
+  String get localMode_onlyHere =>
+      'Tes données restent uniquement sur ce téléphone. Personne d\'autre n\'en garde une copie.';
+
+  @override
+  String get localMode_responsible =>
+      'Tu en es responsable : si le téléphone est perdu, cassé ou réinitialisé, ou l\'app désinstallée, elles sont perdues.';
+
+  @override
+  String get localMode_export =>
+      'Exporte-les régulièrement (page Sécurité) et garde le fichier en lieu sûr, ailleurs que sur ce téléphone.';
+
+  @override
+  String get localMode_understood =>
+      'J\'ai compris que mes données sont uniquement sur cet appareil';
+
+  @override
+  String get localMode_start => 'Commencer';
+
+  @override
+  String get localMode_cannotOpen =>
+      'Les données de cet appareil ne peuvent pas être ouvertes';
+
+  @override
+  String get localMode_drawerIdentity => 'Sur cet appareil uniquement';
+
+  @override
+  String get localMode_drawerTitle => 'Sans serveur';
+
+  @override
+  String get localMode_drawerOn =>
+      'Tes données restent sur ce téléphone. Exporte-les régulièrement.';
+
+  @override
+  String get localMode_about =>
+      'Sans serveur : les données sont sur cet appareil';
+
+  @override
+  String get localMode_erase => 'Effacer les données de cet appareil';
+
+  @override
+  String get localMode_eraseTitle => 'Tout effacer ?';
+
+  @override
+  String get localMode_eraseInfo =>
+      'Tes catégories, tags et événements sur cet appareil sont supprimés définitivement. Sans serveur, il n\'en existe aucune autre copie : exporte-les d\'abord si tu veux les garder.';
+
+  @override
+  String get localMode_eraseConfirm => 'Effacer';
+
+  @override
+  String get localMode_erased => 'Les données de cet appareil ont été effacées';
+
+  @override
+  String get localMode_unreadableTitle => 'Commencer un nouveau journal ?';
+
+  @override
+  String get localMode_unreadableInfo =>
+      'Les données gardées sur cet appareil sans serveur ne peuvent plus être ouvertes : leur clé a disparu, par exemple après une restauration de l\'app depuis une sauvegarde. Plus rien ne peut les lire. Commencer un nouveau journal, vide, à leur place ?';
+
+  @override
+  String get localMode_startOver => 'Recommencer';
 }

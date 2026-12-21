@@ -11,6 +11,7 @@ import 'package:homl/data/repositories/settings.repository.dart';
 import 'package:homl/data/repositories/users.repository.dart';
 import 'package:homl/data/sync/outbox.dart';
 import 'package:homl/helpers/app_message.dart';
+import 'package:homl/helpers/local_mode.dart';
 import 'package:homl/helpers/toast.dart';
 import 'package:homl/pages/home/bloc/home_cubit.dart';
 import 'package:homl/pages/account/bloc/account_cubit.dart';
@@ -187,124 +188,173 @@ class AccountView extends StatelessWidget {
             ),
             body: BlocBuilder<AccountCubit, AccountState>(
                 builder: (context, state) {
+              final local = LocalMode.enabled;
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
                   // Authentication: password and the local unlock factors.
-                  SettingsGroup(children: [
-                    ListTile(
-                      leading: const Icon(Icons.key_outlined),
-                      title: Text(localization.account_updatePassword),
-                      trailing: Icon(Icons.chevron_right,
-                          size: 20,
-                          color: context.homl.ink.withValues(alpha: 0.3)),
-                      onTap: () {
-                        context
-                            .read<AccountCubit>()
-                            .resetPasswordDialogState();
-                        Navigator.push(context, PasswordDialog.route(context));
-                      },
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.devices_outlined),
-                      title: Text(localization.account_sessions),
-                      trailing: Icon(Icons.chevron_right,
-                          size: 20,
-                          color: context.homl.ink.withValues(alpha: 0.3)),
-                      onTap: () =>
-                          Navigator.push(context, SessionsPage.route(context)),
-                    ),
-                    SwitchListTile(
-                      title: Text(localization.account_fingerprintSwitchText),
-                      value: state.user?.isFingerprintEnabled ?? false,
-                      onChanged: (bool value) {
-                        context
-                            .read<AccountCubit>()
-                            .updateIsFingerprintEnabled(value);
-                      },
-                      secondary: const Icon(Icons.fingerprint),
-                    ),
-                    SwitchListTile(
-                      title: Text(localization.account_pinSwitchText),
-                      value: state.user?.isPinEnabled ?? false,
-                      onChanged: (bool value) {
-                        if (value) {
-                          context.read<AccountCubit>().resetPinViewState();
+                  // Without a server there is no account to sign in to.
+                  if (!local)
+                    SettingsGroup(children: [
+                      ListTile(
+                        leading: const Icon(Icons.key_outlined),
+                        title: Text(localization.account_updatePassword),
+                        trailing: Icon(Icons.chevron_right,
+                            size: 20,
+                            color: context.homl.ink.withValues(alpha: 0.3)),
+                        onTap: () {
+                          context
+                              .read<AccountCubit>()
+                              .resetPasswordDialogState();
                           Navigator.push(
-                              context, PinDialog.route(context, onPinChanged));
-                        } else {
-                          context.read<AccountCubit>().submitPin(null);
-                        }
-                      },
-                      secondary: const Icon(Icons.pin_outlined),
-                    ),
-                  ]),
-                  // Encryption.
-                  SettingsGroup(children: [
-                    SwitchListTile(
-                      title: Text(localization.account_e2eeSwitchText),
-                      value: state.isE2eeEnabled,
-                      onChanged: state.e2eeBusy
-                          ? null
-                          : (bool value) {
-                              if (value) {
-                                enableE2ee(context);
-                              } else {
-                                disableE2ee(context);
-                              }
-                            },
-                      secondary: const Icon(Icons.lock_outline),
-                    ),
-                    if (state.e2eeBusy)
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        child: LinearProgressIndicator(),
+                              context, PasswordDialog.route(context));
+                        },
                       ),
-                  ]),
+                      ListTile(
+                        leading: const Icon(Icons.devices_outlined),
+                        title: Text(localization.account_sessions),
+                        trailing: Icon(Icons.chevron_right,
+                            size: 20,
+                            color: context.homl.ink.withValues(alpha: 0.3)),
+                        onTap: () => Navigator.push(
+                            context, SessionsPage.route(context)),
+                      ),
+                      SwitchListTile(
+                        title: Text(localization.account_fingerprintSwitchText),
+                        value: state.user?.isFingerprintEnabled ?? false,
+                        onChanged: (bool value) {
+                          context
+                              .read<AccountCubit>()
+                              .updateIsFingerprintEnabled(value);
+                        },
+                        secondary: const Icon(Icons.fingerprint),
+                      ),
+                      SwitchListTile(
+                        title: Text(localization.account_pinSwitchText),
+                        value: state.user?.isPinEnabled ?? false,
+                        onChanged: (bool value) {
+                          if (value) {
+                            context.read<AccountCubit>().resetPinViewState();
+                            Navigator.push(context,
+                                PinDialog.route(context, onPinChanged));
+                          } else {
+                            context.read<AccountCubit>().submitPin(null);
+                          }
+                        },
+                        secondary: const Icon(Icons.pin_outlined),
+                      ),
+                    ]),
+                  // Encryption: what leaves the device. Nothing does
+                  // without a server.
+                  if (!local)
+                    SettingsGroup(children: [
+                      SwitchListTile(
+                        title: Text(localization.account_e2eeSwitchText),
+                        value: state.isE2eeEnabled,
+                        onChanged: state.e2eeBusy
+                            ? null
+                            : (bool value) {
+                                if (value) {
+                                  enableE2ee(context);
+                                } else {
+                                  disableE2ee(context);
+                                }
+                              },
+                        secondary: const Icon(Icons.lock_outline),
+                      ),
+                      if (state.e2eeBusy)
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          child: LinearProgressIndicator(),
+                        ),
+                    ]),
                   // A copy of the data to keep, or to bring in.
                   DataTransferGroup(isE2eeEnabled: state.isE2eeEnabled),
                   // Destructive, so styled apart from the toggles above.
-                  SettingsGroup(children: [
-                    ListTile(
-                      leading: Icon(Icons.logout, color: Colors.red.shade400),
-                      title: Text(
-                        localization.account_logout,
-                        style: TextStyle(
-                            color: Colors.red.shade400,
-                            fontWeight: FontWeight.w600),
+                  if (local)
+                    SettingsGroup(children: [
+                      ListTile(
+                        key: const Key('account_eraseLocal'),
+                        leading: Icon(Icons.delete_forever_outlined,
+                            color: Colors.red.shade400),
+                        title: Text(
+                          localization.localMode_erase,
+                          style: TextStyle(
+                              color: Colors.red.shade400,
+                              fontWeight: FontWeight.w600),
+                        ),
+                        onTap: () async {
+                          final users = context.read<UsersRepository>();
+                          if (!await _confirmErase(context)) return;
+                          await users.eraseLocalData();
+                        },
                       ),
-                      onTap: () async {
-                        // Changes made offline not sent yet die with the
-                        // session: say so first.
-                        final pending = Outbox.instance.currentCounts.total;
-                        if (pending > 0 &&
-                            !await _confirmLosingChanges(context, pending)) {
-                          return;
-                        }
-                        if (!context.mounted) return;
-                        await context.read<UsersRepository>().logout();
-                      },
-                    ),
-                    ListTile(
-                      leading: Icon(Icons.delete_forever_outlined,
-                          color: Colors.red.shade400),
-                      title: Text(
-                        localization.account_deleteAccount,
-                        style: TextStyle(
-                            color: Colors.red.shade400,
-                            fontWeight: FontWeight.w600),
+                    ])
+                  else
+                    SettingsGroup(children: [
+                      ListTile(
+                        leading: Icon(Icons.logout, color: Colors.red.shade400),
+                        title: Text(
+                          localization.account_logout,
+                          style: TextStyle(
+                              color: Colors.red.shade400,
+                              fontWeight: FontWeight.w600),
+                        ),
+                        onTap: () async {
+                          // Changes made offline not sent yet die with the
+                          // session: say so first.
+                          final pending = Outbox.instance.currentCounts.total;
+                          if (pending > 0 &&
+                              !await _confirmLosingChanges(context, pending)) {
+                            return;
+                          }
+                          if (!context.mounted) return;
+                          await context.read<UsersRepository>().logout();
+                        },
                       ),
-                      onTap: () {
-                        context.read<AccountCubit>().resetDeleteDialogState();
-                        Navigator.push(
-                            context, DeleteAccountDialog.route(context));
-                      },
-                    ),
-                  ]),
+                      ListTile(
+                        leading: Icon(Icons.delete_forever_outlined,
+                            color: Colors.red.shade400),
+                        title: Text(
+                          localization.account_deleteAccount,
+                          style: TextStyle(
+                              color: Colors.red.shade400,
+                              fontWeight: FontWeight.w600),
+                        ),
+                        onTap: () {
+                          context.read<AccountCubit>().resetDeleteDialogState();
+                          Navigator.push(
+                              context, DeleteAccountDialog.route(context));
+                        },
+                      ),
+                    ]),
                 ],
               );
             })));
   }
+}
+
+/// Erasing the no-server data cannot be undone: there is no other copy.
+Future<bool> _confirmErase(BuildContext context) async {
+  final localization = AppLocalizations.of(context)!;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(localization.localMode_eraseTitle),
+      content: Text(localization.localMode_eraseInfo),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(localization.global_cancel)),
+        TextButton(
+            style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(localization.localMode_eraseConfirm)),
+      ],
+    ),
+  );
+  return confirmed == true;
 }
 
 Future<bool> _confirmLosingChanges(BuildContext context, int count) async {

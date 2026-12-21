@@ -27,7 +27,7 @@ void main() {
     await openLegal(tester, 'en');
 
     expect(find.text('Terms & privacy'), findsOneWidget);
-    expect(find.text('Last updated: November 16, 2026'), findsOneWidget);
+    expect(find.text('Last updated: December 21, 2026'), findsOneWidget);
     expect(find.text('Terms of use'), findsOneWidget);
     await expectReachable(tester, 'Privacy policy');
     await expectReachable(tester, 'Your rights');
@@ -51,13 +51,13 @@ void main() {
     (
       'fr',
       'Conditions et confidentialité',
-      'Dernière mise à jour : 16 novembre 2026',
+      'Dernière mise à jour : 21 décembre 2026',
       'Protection des données'
     ),
     (
       'de',
       'Nutzungsbedingungen & Datenschutz',
-      'Zuletzt aktualisiert: 16. November 2026',
+      'Zuletzt aktualisiert: 21. Dezember 2026',
       'Datenschutzerklärung'
     ),
   ]) {

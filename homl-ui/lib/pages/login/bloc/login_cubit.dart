@@ -2,7 +2,9 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'dart:developer';
 
+import 'package:homl/data/local/local_server.dart';
 import 'package:homl/data/repositories/users.repository.dart';
+import 'package:homl/helpers/language.dart';
 import 'package:homl/helpers/server_reachability.dart';
 
 part 'login_state.dart';
@@ -25,6 +27,23 @@ class LoginCubit extends Cubit<LoginState> {
 
   void passwordChanged(String password) {
     emit(state.update(password: password));
+  }
+
+  /// Opens the app without a server, on the data of this device (a fresh
+  /// account in [language] the first time, or in place of data that cannot
+  /// be opened with [startOver]).
+  Future<LocalStart> useWithoutServer(Language language,
+      {bool startOver = false}) async {
+    try {
+      await _usersRepository.useWithoutServer(language, startOver: startOver);
+      return LocalStart.started;
+    } on LocalDataUnreadable catch (err) {
+      log('The device data cannot be opened', name: 'LoginCubit', error: err);
+      return LocalStart.unreadable;
+    } catch (err) {
+      log('Could not start without a server', name: 'LoginCubit', error: err);
+      return LocalStart.failed;
+    }
   }
 
   Future<void> submit() async {
@@ -57,4 +76,16 @@ class LoginCubit extends Cubit<LoginState> {
       }
     }
   }
+}
+
+/// How starting without a server went.
+enum LocalStart {
+  started,
+
+  /// The device data is there but cannot be opened any more (its key is
+  /// gone): it can only be replaced by a fresh journal.
+  unreadable,
+
+  /// Anything else, a storage failure say: trying again may work.
+  failed,
 }

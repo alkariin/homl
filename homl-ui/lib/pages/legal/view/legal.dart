@@ -11,7 +11,7 @@ import 'package:homl/l10n/app_localizations.dart';
 class LegalPage extends StatelessWidget {
   /// The date the page shows as the last update: bump it with any change to
   /// the meaning of the `legal_*` texts.
-  static final DateTime updated = DateTime(2026, 11, 16);
+  static final DateTime updated = DateTime(2026, 12, 21);
 
   /// Beyond this the lines get too long to read comfortably (web, tablets).
   static const double _maxWidth = 680;

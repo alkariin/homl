@@ -2359,7 +2359,7 @@ abstract class AppLocalizations {
   /// No description provided for @legal_privacyDeviceBody.
   ///
   /// In en, this message translates to:
-  /// **'To work offline, the app keeps a copy of your data on your device, encrypted with a key that never leaves it. Logging out erases it.'**
+  /// **'To work offline, the app keeps a copy of your data on your device, encrypted with a key that never leaves it. Logging out erases it.\n\nWithout a server (an option of the sign-in screen), your data lives on your device only, encrypted the same way, and is sent nowhere. Nobody else keeps a copy: you are responsible for exporting it regularly. Erasing it from the Security page deletes it for good.'**
   String get legal_privacyDeviceBody;
 
   /// No description provided for @legal_privacySharingTitle.
@@ -2415,6 +2415,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'By creating an account, you accept the terms of use and the privacy policy.'**
   String get register_legalNotice;
+
+  /// No description provided for @login_useWithoutServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Use without a server'**
+  String get login_useWithoutServer;
+
+  /// No description provided for @localMode_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Use HOML without a server'**
+  String get localMode_title;
+
+  /// No description provided for @localMode_intro.
+  ///
+  /// In en, this message translates to:
+  /// **'No account, no server: HOML runs on this phone alone.'**
+  String get localMode_intro;
+
+  /// No description provided for @localMode_onlyHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data stays on this phone only. Nobody else keeps a copy of it.'**
+  String get localMode_onlyHere;
+
+  /// No description provided for @localMode_responsible.
+  ///
+  /// In en, this message translates to:
+  /// **'You are responsible for it: if the phone is lost, broken or reset, or the app uninstalled, it is gone.'**
+  String get localMode_responsible;
+
+  /// No description provided for @localMode_export.
+  ///
+  /// In en, this message translates to:
+  /// **'Export it regularly (Security page) and keep the file somewhere safe, away from this phone.'**
+  String get localMode_export;
+
+  /// No description provided for @localMode_understood.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand that my data lives on this device only'**
+  String get localMode_understood;
+
+  /// No description provided for @localMode_start.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get localMode_start;
+
+  /// No description provided for @localMode_cannotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'The data on this device cannot be opened'**
+  String get localMode_cannotOpen;
+
+  /// No description provided for @localMode_drawerIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device only'**
+  String get localMode_drawerIdentity;
+
+  /// No description provided for @localMode_drawerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a server'**
+  String get localMode_drawerTitle;
+
+  /// No description provided for @localMode_drawerOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data stays on this phone. Export it regularly.'**
+  String get localMode_drawerOn;
+
+  /// No description provided for @localMode_about.
+  ///
+  /// In en, this message translates to:
+  /// **'No server: the data lives on this device'**
+  String get localMode_about;
+
+  /// No description provided for @localMode_erase.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase the data on this device'**
+  String get localMode_erase;
+
+  /// No description provided for @localMode_eraseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase everything?'**
+  String get localMode_eraseTitle;
+
+  /// No description provided for @localMode_eraseInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Your categories, tags and events on this device are deleted for good. Without a server there is no other copy: export them first if you want to keep them.'**
+  String get localMode_eraseInfo;
+
+  /// No description provided for @localMode_eraseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase'**
+  String get localMode_eraseConfirm;
+
+  /// No description provided for @localMode_erased.
+  ///
+  /// In en, this message translates to:
+  /// **'The data on this device was erased'**
+  String get localMode_erased;
+
+  /// No description provided for @localMode_unreadableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new journal?'**
+  String get localMode_unreadableTitle;
+
+  /// No description provided for @localMode_unreadableInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'The data kept on this device without a server can no longer be opened: its key is gone, for example after the app was restored from a backup. Nothing can read it again. Start a new, empty journal in its place?'**
+  String get localMode_unreadableInfo;
+
+  /// No description provided for @localMode_startOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over'**
+  String get localMode_startOver;
 }
 
 class _AppLocalizationsDelegate

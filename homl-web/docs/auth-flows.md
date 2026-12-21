@@ -192,7 +192,9 @@ Details worth knowing:
 ## Client session: the second factor, and a server out of reach
 
 How the Flutter client (`homl-ui/lib/data/repositories/api.dart`) drives the
-flows above. The server is often out of reach — a phone away from the home
+flows above. In the no-server mode ([local-mode.md](local-mode.md)) none of
+this runs: there is no session, and the app opens straight on the device
+data. The server is often out of reach — a phone away from the home
 network cannot see a NAS on the LAN — and losing the connection must not cost
 the session, nor the data saved on the device.
 
@@ -482,4 +484,5 @@ user fixes by logging in again. The reverse order would leave live sessions
 resolving a user id that no longer exists until their TTL expired.
 
 Returns `204`. The client then wipes its local state, E2EE seed included, and
-lands on the login screen with a confirmation toast.
+lands on the login screen with a confirmation toast. The no-server data of the
+device, which belongs to no account, stays ([local-mode.md](local-mode.md)).
