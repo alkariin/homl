@@ -90,7 +90,7 @@ shows a toast: trying again may work.
   server** row, ticked (see "Switching" for what a tap does); **About** shows
   the app version and "No server: the data lives on this device" in place of
   the server version and address.
-- **Security page**: export and import only. Password, PIN, fingerprint,
+- **Security page**: the lock (see "Lock"), export and import. Password,
   signed-in devices, end-to-end encryption, logout and account deletion
   belong to a server account and are hidden. **Erase the data on this
   device** deletes the file and its key after a confirmation that says there
@@ -158,8 +158,39 @@ Deleting the account the data waits for drops the flag
 (`LocalStorageManager.clearAll`): the data stays on the device, opened again
 by **Use without a server**.
 
-## Not yet
+## Lock
 
-- A PIN and a fingerprint checked on the device only, with a growing delay
-  after wrong PINs in place of a lockout: there is no server password to
-  recover with.
+A PIN code or the fingerprint, one at a time, set on the Security page and
+checked on the device only (`homl-ui/lib/data/local/local_lock.dart`). It is
+not the account's PIN or fingerprint: those are the server's second factor
+([auth-flows.md](auth-flows.md)), and the lock keeps its own fingerprint
+entry, so an account met again later still opens with its own.
+
+- **When**: on every start of the app in this mode, and when **Use without a
+  server** opens data left waiting for an account: leaving the mode is no
+  way around the lock. Moving an account to the device asks nothing more:
+  its owner just signed in.
+- **PIN**: chosen twice (a typo would lock the data for good) and stored as
+  a salted PBKDF2-SHA256 record (`PinVerifier.hash`, 600 000 iterations),
+  never as typed.
+- **Wrong PINs cost time, never the data**: there is no server to lock out
+  to and no password to come back with. Three in a row are free; the third
+  starts a 30-second wait, and each one after it doubles the wait, up to an
+  hour. During a wait no PIN is checked, the right one included, and the
+  PIN dialog counts it down. The right PIN resets the count. The wait runs
+  on the device clock; a clock set back never stretches it past an hour.
+- **Fingerprint**: turning it on writes a random secret to its own
+  fingerprint-protected entry (`local_lock` in biometric_storage); opening
+  needs the OS prompt to release it. A failed prompt offers to try again.
+- **Forgotten**: the PIN dialog shows **Forgot your PIN code?** in place of
+  "Return to login", and the fingerprint dialog **Fingerprint not working?**
+  in place of "Use my password". Both lead to the one way back in: erasing
+  the device data, after a confirmation that says what is lost.
+- **Where**: `localPin`, `localPinFailures`, `localPinRetryAt` and
+  `localFingerprint` in the device-only secure storage. They go with the
+  device data: account deletion and logout keep them, erasing the data (or
+  its move into an account) removes them.
+
+Like the PIN of an account offline, the lock keeps a casual hand out, not a
+forensic one: whoever can read the phone's secure storage could try PINs on
+another machine.

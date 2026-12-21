@@ -18,6 +18,7 @@ import 'package:homl/pages/account/bloc/account_cubit.dart';
 import 'package:homl/pages/account/bloc/data_transfer_cubit.dart';
 import 'package:homl/pages/account/view/sessions.dart';
 import 'package:homl/pages/account/view/data_transfer_group.dart';
+import 'package:homl/pages/account/view/local_lock_group.dart';
 import 'package:homl/pages/account/view/e2ee_mnemonic_dialog.dart';
 import 'package:homl/pages/account/view/delete_account_dialog.dart';
 import 'package:homl/pages/account/view/password_dialog.dart';
@@ -244,6 +245,8 @@ class AccountView extends StatelessWidget {
                         secondary: const Icon(Icons.pin_outlined),
                       ),
                     ]),
+                  // Without a server: the lock, checked on this device.
+                  if (local) const LocalLockGroup(),
                   // Encryption: what leaves the device. Nothing does
                   // without a server.
                   if (!local)

@@ -7,17 +7,27 @@ class BiometricDialog extends StatelessWidget {
   final Future<bool> Function() onRetry;
   final VoidCallback onUsePassword;
 
+  /// In place of "Use my password": without a server there is none, and the
+  /// fallback erases the device data (data/local/local_lock.dart).
+  final String? fallbackLabel;
+
   const BiometricDialog(
-      {super.key, required this.onRetry, required this.onUsePassword});
+      {super.key,
+      required this.onRetry,
+      required this.onUsePassword,
+      this.fallbackLabel});
 
   static Route<void> route(BuildContext context,
       {required Future<bool> Function() onRetry,
-      required VoidCallback onUsePassword}) {
+      required VoidCallback onUsePassword,
+      String? fallbackLabel}) {
     return DialogRoute<void>(
         context: context,
         barrierDismissible: false,
-        builder: (_) =>
-            BiometricDialog(onRetry: onRetry, onUsePassword: onUsePassword));
+        builder: (_) => BiometricDialog(
+            onRetry: onRetry,
+            onUsePassword: onUsePassword,
+            fallbackLabel: fallbackLabel));
   }
 
   @override
@@ -46,7 +56,8 @@ class BiometricDialog extends StatelessWidget {
                           margin: const EdgeInsets.only(top: 10, bottom: 10),
                           child: OutlinedButton(
                             onPressed: onUsePassword,
-                            child: Text(localization.biometric_usePassword),
+                            child: Text(fallbackLabel ??
+                                localization.biometric_usePassword),
                           ))
                     ],
                   ))

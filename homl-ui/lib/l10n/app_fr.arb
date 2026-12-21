@@ -467,5 +467,15 @@
   "localSwitch_toAccount": "Ajout des données de ce téléphone à ton compte…",
   "localSwitch_toAccountDone": "Les données de ce téléphone sont maintenant dans ton compte",
   "localSwitch_toAccountPartly": "{count, plural, =1{1 élément n'a pas pu être ajouté à ton compte : les données restent sur ce téléphone (« Utiliser sans serveur » sur l'écran de connexion)} other{{count} éléments n'ont pas pu être ajoutés à ton compte : les données restent sur ce téléphone (« Utiliser sans serveur » sur l'écran de connexion)}}",
-  "localSwitch_toAccountLater": "Les données de ce téléphone n'ont pas encore pu être toutes ajoutées : nouvel essai au prochain démarrage"
+  "localSwitch_toAccountLater": "Les données de ce téléphone n'ont pas encore pu être toutes ajoutées : nouvel essai au prochain démarrage",
+
+  "account_pinWait": "Trop d'essais : attends {time}",
+  "account_pinForgot": "Code PIN oublié ?",
+  "localLock_resetTitle": "Effacer les données pour revenir ?",
+  "localLock_resetInfo": "Sans serveur, rien ne peut lever le verrou : le seul moyen de revenir dans l'app est d'effacer les données de cet appareil. Tes catégories, tags et événements sont alors supprimés définitivement, sauf si tu les as exportés.",
+  "localLock_noFingerprint": "L'empreinte ne fonctionne pas ?",
+  "localLock_choosePin": "Choisis un code PIN",
+  "localLock_confirmPin": "Saisis-le à nouveau",
+  "localLock_pinMismatch": "Les deux codes PIN diffèrent : rien n'a changé",
+  "localLock_info": "Vérifié sur cet appareil uniquement. Un code PIN oublié ne peut pas être récupéré : seul l'effacement des données rouvre l'app."
 }

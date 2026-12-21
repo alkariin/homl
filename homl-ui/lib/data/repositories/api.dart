@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
+import 'package:homl/data/local/local_lock.dart';
 import 'package:homl/data/local/local_server.dart';
 import 'package:homl/data/sync/outbox.dart';
 import 'package:homl/helpers/biometric_storage.dart' as biometric;
@@ -59,11 +60,16 @@ class PinAuthResult {
   /// its own yet: no PIN was accepted online here since the session started.
   final bool unreachable;
 
+  /// Without a server, wrong PINs cost time: no PIN is checked before this
+  /// wait is over (data/local/local_lock.dart).
+  final Duration? retryAfter;
+
   const PinAuthResult(
       {required this.success,
       this.locked = false,
       this.attemptsRemaining,
-      this.unreachable = false});
+      this.unreachable = false,
+      this.retryAfter});
 }
 
 /// What a session refresh came to.
@@ -176,6 +182,45 @@ class Api {
       api.httpClientAdapter = LocalServerAdapter();
     }
     _reachability.markOnline();
+  }
+
+  /// Opens the device data without a server, through its lock
+  /// ([LocalLock]): the PIN dialog ([AuthenticationStatus.pinCheck]), the
+  /// fingerprint prompt, or straight in when there is none.
+  Future<void> openLocal() async {
+    useLocalServer();
+    switch (await LocalLock.factor()) {
+      case LocalLockFactor.pin:
+        _controller.add(AuthenticationStatus.pinCheck);
+      case LocalLockFactor.fingerprint:
+        await _unlockLocalFingerprint();
+      case LocalLockFactor.none:
+        _controller.add(AuthenticationStatus.authenticated);
+    }
+  }
+
+  Future<PinAuthResult> _unlockLocal(String pin) async {
+    switch (await LocalLock.verifyPin(pin)) {
+      case LocalPinMatch():
+        _controller.add(AuthenticationStatus.authenticated);
+        return const PinAuthResult(success: true);
+      case LocalPinMismatch(:final triesLeft):
+        log('Local PIN validation failed', name: 'Api');
+        return PinAuthResult(success: false, attemptsRemaining: triesLeft);
+      case LocalPinWait(:final wait):
+        return PinAuthResult(success: false, retryAfter: wait);
+    }
+  }
+
+  /// The fingerprint prompt of the no-server lock; when it fails, the
+  /// dialog that offers to try again ([AuthenticationStatus.biometricCheck]).
+  Future<bool> _unlockLocalFingerprint() async {
+    if (await LocalLock.unlockWithFingerprint()) {
+      _controller.add(AuthenticationStatus.authenticated);
+      return true;
+    }
+    _controller.add(AuthenticationStatus.biometricCheck);
+    return false;
   }
 
   /// Back to the network, signed out: leaving the no-server mode.
@@ -448,6 +493,7 @@ class Api {
   }
 
   Future<PinAuthResult> sendPinAuth(String pin) async {
+    if (LocalMode.enabled) return _unlockLocal(pin);
     final pinKeypair =
         await LocalStorageManager.getValue(LocalStorageKey.pinKeypair);
     final refreshToken =
@@ -521,6 +567,7 @@ class Api {
   /// The prompt comes first: releasing the keypair is what proves the owner
   /// is there, so an unreachable server can still open the saved data.
   Future<bool> sendBiometricAuth() async {
+    if (LocalMode.enabled) return _unlockLocalFingerprint();
     final refreshToken =
         await LocalStorageManager.getValue(LocalStorageKey.refreshToken);
     if (refreshToken == null) {
@@ -839,10 +886,9 @@ class Api {
           await LocalStorageManager.getValue(LocalStorageKey.refreshToken);
 
       // Without a server there is no session to renew: the data of this
-      // device opens directly.
+      // device opens, through its lock if it has one.
       if (LocalMode.enabled) {
-        useLocalServer();
-        _controller.add(AuthenticationStatus.authenticated);
+        await openLocal();
         return;
       }
 

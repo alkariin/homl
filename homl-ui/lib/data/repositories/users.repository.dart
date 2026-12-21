@@ -4,6 +4,7 @@ import 'dart:developer';
 import 'package:dio/dio.dart';
 import 'package:homl/data/models/device_session.dart';
 import 'package:homl/data/models/user.dart';
+import 'package:homl/data/local/local_lock.dart';
 import 'package:homl/data/local/local_server.dart';
 import 'package:homl/data/local/local_transfer.dart';
 
@@ -86,15 +87,18 @@ class UsersRepository {
   /// opened any more ([LocalDataUnreadable]).
   Future<void> useWithoutServer(Language language,
       {bool startOver = false}) async {
-    if (startOver) await LocalServer.instance.erase();
+    if (startOver) {
+      await LocalServer.instance.erase();
+      await LocalLock.disable();
+    }
     await LocalServer.instance.open(language: language.name);
     // Back to the device data: it no longer waits for an account.
     await LocalTransfer.cancel();
     await LocalStorageManager.clearDataCaches();
     Outbox.instance.forget();
     await LocalMode.set(true);
-    apiInstance.useLocalServer();
-    apiInstance.updateStatus(AuthenticationStatus.authenticated);
+    // Through its lock: data left waiting for an account is still guarded.
+    await apiInstance.openLocal();
   }
 
   /// Erases the no-server data of this device for good, and goes back to
@@ -102,6 +106,7 @@ class UsersRepository {
   /// fingerprint of the no-server mode go with it.
   Future<void> eraseLocalData() async {
     await LocalServer.instance.erase();
+    await LocalLock.disable();
     await LocalTransfer.cancel();
     await LocalMode.set(false);
     await LocalStorageManager.clearDataCaches();

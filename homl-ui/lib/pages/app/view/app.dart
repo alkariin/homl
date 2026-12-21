@@ -9,6 +9,7 @@ import 'package:homl/components/biometric_dialog.dart';
 import 'package:homl/components/pin_dialog.dart';
 import 'package:homl/helpers/app_message.dart';
 import 'package:homl/helpers/language.dart';
+import 'package:homl/helpers/local_mode.dart';
 import 'package:homl/helpers/theme.dart';
 import 'package:homl/helpers/toast.dart';
 import 'package:homl/pages/app/bloc/app_cubit.dart';
@@ -150,6 +151,34 @@ class _AppViewState extends State<AppView> with WidgetsBindingObserver {
     return widget._apiInstance.sendPinAuth(pin);
   }
 
+  /// Without a server, a forgotten PIN or a fingerprint that no longer
+  /// works leaves one way back in: erasing the device data, once confirmed.
+  Future<void> onForgotLocalLock() async {
+    final dialogContext = _navigatorKey.currentContext;
+    if (dialogContext == null) return;
+    final users = context.read<UsersRepository>();
+    final localization = AppLocalizations.of(dialogContext)!;
+    final confirmed = await showDialog<bool>(
+      context: dialogContext,
+      builder: (context) => AlertDialog(
+        title: Text(localization.localLock_resetTitle),
+        content: Text(localization.localLock_resetInfo),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(localization.global_cancel)),
+          TextButton(
+              key: const Key('localLock_erase'),
+              style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(localization.localMode_eraseConfirm)),
+        ],
+      ),
+    );
+    if (confirmed == true) await users.eraseLocalData();
+  }
+
   void onReturnToLogin() {
     widget._apiInstance.cancelPinAuth();
   }
@@ -204,9 +233,12 @@ class _AppViewState extends State<AppView> with WidgetsBindingObserver {
                         LoginPage.route(), (route) => false));
                     break;
                   case AuthenticationStatus.pinCheck:
+                    // Without a server there is no login to go back to.
+                    final local = LocalMode.enabled;
                     unawaited(_navigator.push(PinDialog.route(
                         context, onPinChanged,
-                        returnToLogin: onReturnToLogin)));
+                        returnToLogin: local ? null : onReturnToLogin,
+                        forgotPin: local ? onForgotLocalLock : null)));
                     break;
                   case AuthenticationStatus.pinLocked:
                     unawaited(_navigator.pushAndRemoveUntil<void>(
@@ -220,10 +252,16 @@ class _AppViewState extends State<AppView> with WidgetsBindingObserver {
                   case AuthenticationStatus.biometricCheck:
                     if (_biometricDialogShown) break;
                     _biometricDialogShown = true;
+                    final local = LocalMode.enabled;
                     unawaited(_navigator.push(BiometricDialog.route(context,
                         onRetry: widget._apiInstance.retryBiometricAuth,
-                        onUsePassword:
-                            widget._apiInstance.cancelBiometricAuth)));
+                        onUsePassword: local
+                            ? onForgotLocalLock
+                            : widget._apiInstance.cancelBiometricAuth,
+                        fallbackLabel: local
+                            ? AppLocalizations.of(context)!
+                                .localLock_noFingerprint
+                            : null)));
                     break;
                   case AuthenticationStatus.accountDeleted:
                     _biometricDialogShown = false;

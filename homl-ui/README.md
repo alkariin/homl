@@ -1061,6 +1061,13 @@ data only, with no account: [homl-web/docs/local-mode.md](../homl-web/docs/local
   the next account signed in (`LocalStorageKey.localTransfer`, then bound to
   that account's id from `signedInAccountId`); `HomeView` moves it there
   after the E2EE gate, with a progress dialog, and erases it once done.
+- The lock (`lib/data/local/local_lock.dart`, rows in
+  `view/local_lock_group.dart`): a PIN or the fingerprint, checked on the
+  device. `Api.openLocal` runs it at start and from "Use without a server";
+  `sendPinAuth`/`sendBiometricAuth` answer it locally. Wrong PINs give
+  `PinAuthResult.retryAfter` (3 free, then 30 s doubling up to 1 h), which
+  `PinDialog` counts down; its `forgotPin` and the biometric dialog's
+  `fallbackLabel` lead to erasing the data (`app.dart`, `onForgotLocalLock`).
 
 ## Offline cache & local search
 

@@ -1722,4 +1722,36 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get localSwitch_toAccountLater =>
       'Die Daten dieses Handys konnten noch nicht vollständig hinzugefügt werden: neuer Versuch beim nächsten Start';
+
+  @override
+  String account_pinWait(String time) {
+    return 'Zu viele Versuche: warte $time';
+  }
+
+  @override
+  String get account_pinForgot => 'PIN-Code vergessen?';
+
+  @override
+  String get localLock_resetTitle => 'Daten löschen, um wieder hineinzukommen?';
+
+  @override
+  String get localLock_resetInfo =>
+      'Ohne Server kann nichts die Sperre aufheben: Der einzige Weg zurück in die App ist, die Daten auf diesem Gerät zu löschen. Deine Kategorien, Tags und Ereignisse werden dann endgültig gelöscht, außer du hast sie exportiert.';
+
+  @override
+  String get localLock_noFingerprint => 'Fingerabdruck funktioniert nicht?';
+
+  @override
+  String get localLock_choosePin => 'Wähle einen PIN-Code';
+
+  @override
+  String get localLock_confirmPin => 'Gib ihn noch einmal ein';
+
+  @override
+  String get localLock_pinMismatch =>
+      'Die beiden PIN-Codes sind verschieden: Nichts wurde geändert';
+
+  @override
+  String get localLock_info =>
+      'Nur auf diesem Gerät geprüft. Ein vergessener PIN-Code lässt sich nicht wiederherstellen: Nur das Löschen der Daten öffnet die App wieder.';
 }

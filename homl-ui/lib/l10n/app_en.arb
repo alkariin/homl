@@ -819,5 +819,23 @@
       }
     }
   },
-  "localSwitch_toAccountLater": "The data of this phone could not all be added yet: it will be tried again on the next start"
+  "localSwitch_toAccountLater": "The data of this phone could not all be added yet: it will be tried again on the next start",
+
+  "account_pinWait": "Too many tries: wait {time}",
+  "@account_pinWait": {
+    "description": "Under the PIN field without a server, while no PIN is checked; time is a countdown like 0:30.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "account_pinForgot": "Forgot your PIN code?",
+  "localLock_resetTitle": "Erase the data to get back in?",
+  "localLock_resetInfo": "Without a server, nothing can lift the lock: the only way back into the app is to erase the data on this device. Your categories, tags and events are then deleted for good, unless you exported them.",
+  "localLock_noFingerprint": "Fingerprint not working?",
+  "localLock_choosePin": "Choose a PIN code",
+  "localLock_confirmPin": "Enter it again",
+  "localLock_pinMismatch": "The two PIN codes differ: nothing changed",
+  "localLock_info": "Checked on this device only. A forgotten PIN code cannot be recovered: only erasing the data opens the app again."
 }

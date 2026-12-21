@@ -1714,4 +1714,36 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get localSwitch_toAccountLater =>
       'Les données de ce téléphone n\'ont pas encore pu être toutes ajoutées : nouvel essai au prochain démarrage';
+
+  @override
+  String account_pinWait(String time) {
+    return 'Trop d\'essais : attends $time';
+  }
+
+  @override
+  String get account_pinForgot => 'Code PIN oublié ?';
+
+  @override
+  String get localLock_resetTitle => 'Effacer les données pour revenir ?';
+
+  @override
+  String get localLock_resetInfo =>
+      'Sans serveur, rien ne peut lever le verrou : le seul moyen de revenir dans l\'app est d\'effacer les données de cet appareil. Tes catégories, tags et événements sont alors supprimés définitivement, sauf si tu les as exportés.';
+
+  @override
+  String get localLock_noFingerprint => 'L\'empreinte ne fonctionne pas ?';
+
+  @override
+  String get localLock_choosePin => 'Choisis un code PIN';
+
+  @override
+  String get localLock_confirmPin => 'Saisis-le à nouveau';
+
+  @override
+  String get localLock_pinMismatch =>
+      'Les deux codes PIN diffèrent : rien n\'a changé';
+
+  @override
+  String get localLock_info =>
+      'Vérifié sur cet appareil uniquement. Un code PIN oublié ne peut pas être récupéré : seul l\'effacement des données rouvre l\'app.';
 }

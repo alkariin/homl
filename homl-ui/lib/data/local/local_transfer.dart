@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:homl/data/local/local_lock.dart';
 import 'package:homl/data/local/local_server.dart';
 import 'package:homl/data/models/category.dart';
 import 'package:homl/data/models/event.dart';
@@ -179,7 +180,10 @@ class LocalTransfer {
 
     final result = MoveToAccountResult(
         await _transfer.import(file, onProgress: onProgress));
-    if (!result.keptOnDevice) await LocalServer.instance.erase();
+    if (!result.keptOnDevice) {
+      await LocalServer.instance.erase();
+      await LocalLock.disable();
+    }
     await cancel();
     return result;
   }
