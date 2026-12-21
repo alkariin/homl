@@ -61,19 +61,42 @@ class PinVerifier {
   }
 
   static Future<void> _store(String pin) async {
+    await LocalStorageManager.setValue(
+        LocalStorageKey.pinVerifier, await hash(pin));
+    await LocalStorageManager.remove(LocalStorageKey.pinOfflineFailures);
+  }
+
+  /// A salted PBKDF2 record of [pin], as JSON: what is stored, never the
+  /// PIN. Also the no-server lock's (data/local/local_lock.dart).
+  static Future<String> hash(String pin) async {
     final random = Random.secure();
     final salt = List<int>.generate(_saltLength, (_) => random.nextInt(256));
-    final hash = await _derive(pin, salt, iterations);
-    await LocalStorageManager.setValue(
-        LocalStorageKey.pinVerifier,
-        jsonEncode({
-          'v': 1,
-          'kdf': 'pbkdf2-sha256',
-          'iterations': iterations,
-          'salt': base64.encode(salt),
-          'hash': base64.encode(hash),
-        }));
-    await LocalStorageManager.remove(LocalStorageKey.pinOfflineFailures);
+    final derived = await _derive(pin, salt, iterations);
+    return jsonEncode({
+      'v': 1,
+      'kdf': 'pbkdf2-sha256',
+      'iterations': iterations,
+      'salt': base64.encode(salt),
+      'hash': base64.encode(derived),
+    });
+  }
+
+  /// Whether [pin] is the one [record] ([hash]) was made from. Throws
+  /// [FormatException] for a record that cannot be read.
+  static Future<bool> matches(String record, String pin) async {
+    final List<int> salt;
+    final List<int> expected;
+    final int storedIterations;
+    try {
+      final stored = jsonDecode(record) as Map<String, dynamic>;
+      salt = base64.decode(stored['salt'] as String);
+      expected = base64.decode(stored['hash'] as String);
+      storedIterations = stored['iterations'] as int;
+    } catch (error) {
+      throw FormatException('Unreadable PIN record: $error');
+    }
+    return _constantTimeEquals(
+        await _derive(pin, salt, storedIterations), expected);
   }
 
   /// Checks [pin] against the stored hash and counts the failures.
@@ -84,22 +107,16 @@ class PinVerifier {
     final failures = await _failures();
     if (failures >= maxOfflineTries) return OfflinePinCheck.locked;
 
-    final List<int> salt;
-    final List<int> expected;
-    final int storedIterations;
+    final bool match;
     try {
-      final stored = jsonDecode(raw) as Map<String, dynamic>;
-      salt = base64.decode(stored['salt'] as String);
-      expected = base64.decode(stored['hash'] as String);
-      storedIterations = stored['iterations'] as int;
-    } catch (_) {
+      match = await matches(raw, pin);
+    } on FormatException {
       // Unreadable: drop it, the next online PIN check writes a fresh one.
       await clear();
       return OfflinePinCheck.unavailable;
     }
 
-    final actual = await _derive(pin, salt, storedIterations);
-    if (_constantTimeEquals(actual, expected)) {
+    if (match) {
       await LocalStorageManager.remove(LocalStorageKey.pinOfflineFailures);
       return OfflinePinCheck.match;
     }

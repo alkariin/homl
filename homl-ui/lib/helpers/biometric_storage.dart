@@ -64,3 +64,31 @@ Future<String> readBiometricKeyPair() async {
   }
   return keyPair;
 }
+
+/// The no-server lock's own entry (data/local/local_lock.dart), apart from
+/// the account's keypair: turning one on never overwrites the other, so an
+/// account met again later still opens with its fingerprint.
+Future<BiometricStorageFile> _localLockFile() =>
+    BiometricStorage().getStorage('local_lock');
+
+/// Creates the no-server lock's entry; the OS asks for the fingerprint.
+Future<void> writeLocalLockEntry(String secret) async {
+  final response = await BiometricStorage().canAuthenticate();
+  if (response != CanAuthenticateResponse.success) {
+    throw AuthException(
+        AuthExceptionCode.unknown, BiometricErrors.noBiometric.toString());
+  }
+  await (await _localLockFile()).write(secret);
+}
+
+/// Reads it back: only a recognised fingerprint releases it.
+Future<String?> readLocalLockEntry() async {
+  final response = await BiometricStorage().canAuthenticate();
+  if (response != CanAuthenticateResponse.success) {
+    throw AuthException(
+        AuthExceptionCode.unknown, BiometricErrors.noBiometric.toString());
+  }
+  return (await _localLockFile()).read();
+}
+
+Future<void> removeLocalLockEntry() async => (await _localLockFile()).delete();

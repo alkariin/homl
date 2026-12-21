@@ -2631,6 +2631,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The data of this phone could not all be added yet: it will be tried again on the next start'**
   String get localSwitch_toAccountLater;
+
+  /// Under the PIN field without a server, while no PIN is checked; time is a countdown like 0:30.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries: wait {time}'**
+  String account_pinWait(String time);
+
+  /// No description provided for @account_pinForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot your PIN code?'**
+  String get account_pinForgot;
+
+  /// No description provided for @localLock_resetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase the data to get back in?'**
+  String get localLock_resetTitle;
+
+  /// No description provided for @localLock_resetInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a server, nothing can lift the lock: the only way back into the app is to erase the data on this device. Your categories, tags and events are then deleted for good, unless you exported them.'**
+  String get localLock_resetInfo;
+
+  /// No description provided for @localLock_noFingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint not working?'**
+  String get localLock_noFingerprint;
+
+  /// No description provided for @localLock_choosePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PIN code'**
+  String get localLock_choosePin;
+
+  /// No description provided for @localLock_confirmPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter it again'**
+  String get localLock_confirmPin;
+
+  /// No description provided for @localLock_pinMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The two PIN codes differ: nothing changed'**
+  String get localLock_pinMismatch;
+
+  /// No description provided for @localLock_info.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked on this device only. A forgotten PIN code cannot be recovered: only erasing the data opens the app again.'**
+  String get localLock_info;
 }
 
 class _AppLocalizationsDelegate

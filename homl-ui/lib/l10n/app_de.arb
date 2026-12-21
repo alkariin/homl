@@ -467,5 +467,15 @@
   "localSwitch_toAccount": "Die Daten dieses Handys werden deinem Konto hinzugefügt…",
   "localSwitch_toAccountDone": "Die Daten dieses Handys sind jetzt in deinem Konto",
   "localSwitch_toAccountPartly": "{count, plural, =1{1 Element konnte deinem Konto nicht hinzugefügt werden: Die Daten bleiben auf diesem Handy („Ohne Server verwenden“ auf dem Anmeldebildschirm)} other{{count} Elemente konnten deinem Konto nicht hinzugefügt werden: Die Daten bleiben auf diesem Handy („Ohne Server verwenden“ auf dem Anmeldebildschirm)}}",
-  "localSwitch_toAccountLater": "Die Daten dieses Handys konnten noch nicht vollständig hinzugefügt werden: neuer Versuch beim nächsten Start"
+  "localSwitch_toAccountLater": "Die Daten dieses Handys konnten noch nicht vollständig hinzugefügt werden: neuer Versuch beim nächsten Start",
+
+  "account_pinWait": "Zu viele Versuche: warte {time}",
+  "account_pinForgot": "PIN-Code vergessen?",
+  "localLock_resetTitle": "Daten löschen, um wieder hineinzukommen?",
+  "localLock_resetInfo": "Ohne Server kann nichts die Sperre aufheben: Der einzige Weg zurück in die App ist, die Daten auf diesem Gerät zu löschen. Deine Kategorien, Tags und Ereignisse werden dann endgültig gelöscht, außer du hast sie exportiert.",
+  "localLock_noFingerprint": "Fingerabdruck funktioniert nicht?",
+  "localLock_choosePin": "Wähle einen PIN-Code",
+  "localLock_confirmPin": "Gib ihn noch einmal ein",
+  "localLock_pinMismatch": "Die beiden PIN-Codes sind verschieden: Nichts wurde geändert",
+  "localLock_info": "Nur auf diesem Gerät geprüft. Ein vergessener PIN-Code lässt sich nicht wiederherstellen: Nur das Löschen der Daten öffnet die App wieder."
 }

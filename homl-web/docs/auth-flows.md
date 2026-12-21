@@ -193,8 +193,8 @@ Details worth knowing:
 
 How the Flutter client (`homl-ui/lib/data/repositories/api.dart`) drives the
 flows above. In the no-server mode ([local-mode.md](local-mode.md)) none of
-this runs: there is no session, and the app opens straight on the device
-data. The server is often out of reach — a phone away from the home
+this runs: there is no session, and the app opens on the device data through
+its own lock (local-mode.md, "Lock"). The server is often out of reach — a phone away from the home
 network cannot see a NAS on the LAN — and losing the connection must not cost
 the session, nor the data saved on the device.
 

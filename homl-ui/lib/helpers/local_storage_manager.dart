@@ -47,6 +47,16 @@ enum LocalStorageKey {
   /// else. Only erasing that data removes it.
   localDataKey,
 
+  /// The lock of the no-server mode (data/local/local_lock.dart): the PIN
+  /// record ([PinVerifier.hash]), the wrong PINs in a row, the time before
+  /// which no PIN is checked, and whether the fingerprint locks it instead.
+  /// They go with the device data, not with a session: kept by
+  /// [LocalStorageManager.clearAll] like [localDataKey].
+  localPin,
+  localPinFailures,
+  localPinRetryAt,
+  localFingerprint,
+
   /// Set when the app left the no-server mode for an account: the device
   /// data then moves into the next account signed in
   /// (data/local/local_transfer.dart). `next` until that sign-in, then the
@@ -84,8 +94,7 @@ class LocalStorageManager {
       aOptions: _androidOptions);
 
   static FlutterSecureStorage _storageFor(LocalStorageKey key) =>
-      key == LocalStorageKey.localStoreKey ||
-              key == LocalStorageKey.localDataKey
+      key == LocalStorageKey.localStoreKey || _deviceDataKeys.contains(key)
           ? _deviceOnlyStorage
           : _secureStorage;
 
@@ -126,13 +135,20 @@ class LocalStorageManager {
   /// only: unlike logout it also drops [LocalStorageKey.e2eeMasterKey], the
   /// PIN keypair and the fingerprint flag, because the account they unlock no
   /// longer exists. The server address stays: the server does. So does the
-  /// no-server data waiting to move into an account, and its key
-  /// ([localDataKey]): it belongs to no account.
+  /// no-server data waiting to move into an account, its key
+  /// ([localDataKey]) and its lock: they belong to no account.
+  static const _deviceDataKeys = {
+    LocalStorageKey.localDataKey,
+    LocalStorageKey.localPin,
+    LocalStorageKey.localPinFailures,
+    LocalStorageKey.localPinRetryAt,
+    LocalStorageKey.localFingerprint,
+  };
+
   static Future<void> clearAll() async {
     await LocalStore.instance.wipe();
     for (final key in LocalStorageKey.values) {
-      if (key == LocalStorageKey.serverUrl ||
-          key == LocalStorageKey.localDataKey) {
+      if (key == LocalStorageKey.serverUrl || _deviceDataKeys.contains(key)) {
         continue;
       }
       await remove(key);
