@@ -1015,6 +1015,16 @@ protection and merge rules: [homl-web/docs/data-export.md](../homl-web/docs/data
 - The password switch of the export dialog is on by default for an E2EE
   account, whose file would otherwise hold its data in clear, and turning it
   off says so.
+- **The export reminder** (`lib/helpers/export_reminder.dart`,
+  `view/export_reminder_dialog.dart`): once the account holds 50 events, an
+  event created on the Add tab brings a dialog suggesting a
+  password-protected copy of one's own — kind, never casting doubt on the
+  server. `HomeView` looks right after the creation and again once the
+  shared events reload with it. "Export now" runs the same flow as the
+  Security row (`exportData`), the password switch on; "Later" closes it.
+  Both count: it comes once per device (`LocalStorageKey.exportReminderCount`
+  holds the number of events at the reminder or at the last export saved,
+  kept across logouts), and an earlier export counts as one.
 
 ## Offline cache & local search
 

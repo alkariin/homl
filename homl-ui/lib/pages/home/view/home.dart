@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +18,7 @@ import 'package:homl/data/sync/outbox.dart';
 import 'package:homl/helpers/app_message.dart';
 import 'package:homl/helpers/server_reachability.dart';
 import 'package:homl/helpers/toast.dart';
+import 'package:homl/pages/account/view/export_reminder_dialog.dart';
 import 'package:homl/pages/categories/categories.dart';
 import 'package:homl/pages/home/bloc/home_cubit.dart';
 import 'package:homl/pages/home/view/home_drawer.dart';
@@ -116,6 +119,11 @@ class _HomeViewState extends State<HomeView>
 
   late final AppLifecycleListener _lifecycle;
 
+  /// An event was just created on the Add tab: the export reminder looks at
+  /// the count once the shared events include it (see [_remindToExport]).
+  bool _eventJustCreated = false;
+  bool _reminding = false;
+
   @override
   void initState() {
     super.initState();
@@ -152,6 +160,19 @@ class _HomeViewState extends State<HomeView>
     _pageController.dispose();
     _typedTag.dispose();
     super.dispose();
+  }
+
+  /// Offers an export once the account holds enough events
+  /// (helpers/export_reminder.dart). Looked at right after a creation, and
+  /// again once the reloaded events include it, whichever sees it first.
+  Future<void> _remindToExport() async {
+    if (!_eventJustCreated || _reminding) return;
+    _reminding = true;
+    try {
+      await remindToExport(context, context.read<HomeCubit>());
+    } finally {
+      _reminding = false;
+    }
   }
 
   /// The Search tab's view switch: the event list, or the timeline of
@@ -212,18 +233,32 @@ class _HomeViewState extends State<HomeView>
       localization.nav_add,
     ];
 
-    return BlocListener<HomeCubit, HomeState>(
-      listener: (context, state) {
-        final homeCubit = context.read<HomeCubit>();
-        if (state.modal != null) {
-          showToast(context, state.modal!.localize(localization),
-                  duration: const Duration(seconds: 5))
-              .closed
-              .then((_) {
-            homeCubit.endModal();
-          });
-        }
-      },
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<HomeCubit, HomeState>(
+          listener: (context, state) {
+            final homeCubit = context.read<HomeCubit>();
+            if (state.modal != null) {
+              showToast(context, state.modal!.localize(localization),
+                      duration: const Duration(seconds: 5))
+                  .closed
+                  .then((_) {
+                homeCubit.endModal();
+              });
+            }
+          },
+        ),
+        // The events reloaded with the one just created.
+        BlocListener<HomeCubit, HomeState>(
+          listenWhen: (previous, current) =>
+              _eventJustCreated &&
+              current.events.length > previous.events.length,
+          listener: (context, state) {
+            unawaited(_remindToExport()
+                .whenComplete(() => _eventJustCreated = false));
+          },
+        ),
+      ],
       child: Scaffold(
         appBar: AppBar(
           leading: Builder(
@@ -258,6 +293,8 @@ class _HomeViewState extends State<HomeView>
             InsertView(
               typedTag: _typedTag,
               onCreated: () {
+                _eventJustCreated = true;
+                unawaited(_remindToExport());
                 _ownPageChange = true;
                 _pageController.animateToPage(1,
                     duration: const Duration(milliseconds: 400),

@@ -1254,6 +1254,21 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Export ist fehlgeschlagen, versuche es später erneut';
 
   @override
+  String exportReminder_title(int count) {
+    return 'Schon $count Ereignisse!';
+  }
+
+  @override
+  String get exportReminder_body =>
+      'Dein Tagebuch wächst. Eine gute Gewohnheit: Exportiere es ab und zu in eine passwortgeschützte Datei, die du bei dir aufbewahrst. Niemand ist ganz sicher vor einem verlorenen Handy, einer Festplatte, die den Geist aufgibt, oder einem Hacker: Mit deiner eigenen Kopie bist du in jedem Fall abgesichert.';
+
+  @override
+  String get exportReminder_later => 'Später';
+
+  @override
+  String get exportReminder_export => 'Jetzt exportieren';
+
+  @override
   String get import_passwordTitle => 'Geschützte Datei';
 
   @override

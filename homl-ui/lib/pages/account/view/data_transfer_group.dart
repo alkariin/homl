@@ -10,15 +10,55 @@ import 'package:homl/helpers/theme.dart';
 import 'package:homl/components/settings_group.dart';
 import 'package:homl/data/transfer/export_file.dart';
 import 'package:homl/helpers/app_message.dart';
+import 'package:homl/helpers/export_reminder.dart';
 import 'package:homl/helpers/toast.dart';
 import 'package:homl/l10n/app_localizations.dart';
 import 'package:homl/pages/account/bloc/data_transfer_cubit.dart';
 import 'package:homl/pages/account/view/data_transfer_dialogs.dart';
+import 'package:homl/pages/home/bloc/home_cubit.dart';
 
 /// `homl-export-2026-10-17.json`, `-encrypted` before the extension for a
 /// password-protected file so the two cannot be mixed up in a folder.
 String exportFileName(DateTime now, {required bool sealed}) =>
     'homl-export-${formatDay(now)}${sealed ? '-encrypted' : ''}.json';
+
+/// The export flow: options, the file built by [cubit], then the platform's
+/// save dialog (a download on the web). [protect] starts with the password
+/// on. A file saved counts as the export the reminder asks for, with
+/// [eventCount] events (helpers/export_reminder.dart). [cubit] failures come
+/// back as its `modal`, shown by whoever listens to it.
+Future<void> exportData(BuildContext context, DataTransferCubit cubit,
+    {required bool isE2eeEnabled,
+    bool protect = false,
+    required int eventCount}) async {
+  final localization = AppLocalizations.of(context)!;
+  final messenger = ScaffoldMessenger.of(context);
+
+  final choice = await ExportDialog.show(context,
+      isE2eeEnabled: isE2eeEnabled, protect: protect);
+  if (choice == null) return;
+
+  final bytes = await cubit.export(password: choice.password);
+  if (bytes == null) return;
+
+  final String? path;
+  try {
+    path = await FilePicker.saveFile(
+        fileName:
+            exportFileName(DateTime.now(), sealed: choice.password != null),
+        bytes: bytes);
+  } catch (err) {
+    log('Saving the export failed', name: 'DataTransferGroup', error: err);
+    showToastWith(messenger, localization.export_failed, isError: true);
+    return;
+  }
+  // Null is a cancel, except on the web: it downloads the file and never
+  // answers anything else.
+  if (path != null || kIsWeb) {
+    await ExportReminder.markDone(eventCount);
+    showToastWith(messenger, localization.export_saved);
+  }
+}
 
 /// The "Export my data" and "Import data" rows of the account page, and the
 /// flows behind them (homl-web/docs/data-export.md).
@@ -27,35 +67,10 @@ class DataTransferGroup extends StatelessWidget {
 
   const DataTransferGroup({required this.isE2eeEnabled, super.key});
 
-  Future<void> _export(BuildContext context) async {
-    final cubit = context.read<DataTransferCubit>();
-    final localization = AppLocalizations.of(context)!;
-    final messenger = ScaffoldMessenger.of(context);
-
-    final choice =
-        await ExportDialog.show(context, isE2eeEnabled: isE2eeEnabled);
-    if (choice == null) return;
-
-    final bytes = await cubit.export(password: choice.password);
-    if (bytes == null) return;
-
-    final String? path;
-    try {
-      path = await FilePicker.saveFile(
-          fileName:
-              exportFileName(DateTime.now(), sealed: choice.password != null),
-          bytes: bytes);
-    } catch (err) {
-      log('Saving the export failed', name: 'DataTransferGroup', error: err);
-      showToastWith(messenger, localization.export_failed, isError: true);
-      return;
-    }
-    // Null is a cancel, except on the web: it downloads the file and never
-    // answers anything else.
-    if (path != null || kIsWeb) {
-      showToastWith(messenger, localization.export_saved);
-    }
-  }
+  Future<void> _export(BuildContext context) =>
+      exportData(context, context.read<DataTransferCubit>(),
+          isE2eeEnabled: isE2eeEnabled,
+          eventCount: context.read<HomeCubit>().state.events.length);
 
   Future<void> _import(BuildContext context) async {
     final cubit = context.read<DataTransferCubit>();
