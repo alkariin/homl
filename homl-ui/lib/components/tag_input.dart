@@ -35,8 +35,14 @@ class TagChipData {
   /// Set on a tag group: the stored names of the tags it stands for. Picking
   /// the suggestion adds them instead of the group itself, unless the input
   /// takes groups whole ([TagInput.onAddGroup], the search field, where a
-  /// group chip then lists them too). Null on a tag.
+  /// group chip then lists them too). Null on a tag. On a whole category
+  /// ([wholeCategory]), its tags.
   final List<String>? members;
+
+  /// Set on a whole category, which only the search field offers
+  /// ([TagInput.onAddCategory]): what is printed next to its suggestion ("all
+  /// 42 tags").
+  final String? wholeCategory;
 
   /// A search term the events must not match: the chip wears a ban icon.
   final bool excluded;
@@ -49,11 +55,14 @@ class TagChipData {
       this.displayName,
       this.category,
       this.members,
+      this.wholeCategory,
       this.excluded = false});
 
   String get label => displayName ?? name;
 
-  bool get isGroup => members != null;
+  bool get isCategory => wholeCategory != null;
+
+  bool get isGroup => members != null && !isCategory;
 }
 
 /// Shared tag input: a text field with autocomplete on the existing tags and
@@ -77,6 +86,11 @@ class TagInput extends StatefulWidget {
   /// of adding its tags one by one: the search field, where a group asks
   /// for one of its tags. Null on the Insert tab, where an event gets them.
   final void Function(String name)? onAddGroup;
+
+  /// Takes a picked category whole, by its stored name ("-Persons" behind a
+  /// '-'): the search field. Typing a category's name then also offers its
+  /// tags. Null on the Insert tab, where no category is suggested.
+  final void Function(String name)? onAddCategory;
 
   /// Built after a chip, in the same run of the wrap (the "any"/"all" pill
   /// of a group filter); null, or a null result, adds nothing.
@@ -106,8 +120,8 @@ class TagInput extends StatefulWidget {
   final bool allowExclusion;
 
   /// Reports the stored name of the tag being typed — the top suggestion of
-  /// the autocomplete, or the first member of a group, whose category it
-  /// shares — on every change of the field, and null when it is empty or
+  /// the autocomplete, or the first member of a group or of a whole
+  /// category, whose color it shares — on every change of the field, and null when it is empty or
   /// nothing matches it. The app bar mark follows it.
   final void Function(String? tagName)? onSuggestionChanged;
 
@@ -123,6 +137,7 @@ class TagInput extends StatefulWidget {
       required this.onAddTag,
       this.onRemoveTag,
       this.onAddGroup,
+      this.onAddCategory,
       this.chipTrailing,
       this.leading = const [],
       this.showSearchIcon = false,
@@ -177,11 +192,7 @@ class _TagInputState extends State<TagInput> {
     }
 
     final top = _filterSuggestions(_controller.value).firstOrNull;
-    report(top == null
-        ? null
-        : top.isGroup
-            ? top.members!.first
-            : top.name);
+    report(top?.members?.first ?? top?.name);
   }
 
   @override
@@ -219,9 +230,12 @@ class _TagInputState extends State<TagInput> {
       _addGroup(suggestion, prefix);
       return;
     }
+    if (suggestion != null && suggestion.isCategory) {
+      _addCategory(suggestion, prefix);
+      return;
+    }
     final name = '$prefix${suggestion?.name ?? trimmed}';
-    if (widget.tags
-        .any((tag) => tag.name.toLowerCase() == name.toLowerCase())) {
+    if (_isChipped(name)) {
       _clearField();
       return;
     }
@@ -252,6 +266,14 @@ class _TagInputState extends State<TagInput> {
     _focusNode.requestFocus();
   }
 
+  /// Hands [category] over whole, behind [prefix], unless it is chipped.
+  void _addCategory(TagChipData category, [String prefix = '']) {
+    final name = '$prefix${category.name}';
+    if (!_isChipped(name, category: true)) widget.onAddCategory?.call(name);
+    _clearField();
+    _focusNode.requestFocus();
+  }
+
   /// Clears the field on the next microtask, not synchronously. When [_submit]
   /// runs from RawAutocomplete's onSelected (a tap on a suggestion), the
   /// autocomplete is still inside its `_selecting` guard: a synchronous clear
@@ -271,7 +293,8 @@ class _TagInputState extends State<TagInput> {
   /// its case and accents ("amelie" names "Amélie"), the exact spelling first
   /// when two tags only differ by their accents. A tag wins over a group of
   /// the same name: the group stays one tap away in the dropdown, while
-  /// enter never adds more than what was typed.
+  /// enter never adds more than what was typed. A category comes last, for
+  /// the same reason.
   TagChipData? _suggestionFor(String text) {
     final lowered = text.toLowerCase();
     final folded = foldForSearch(text);
@@ -282,16 +305,23 @@ class _TagInputState extends State<TagInput> {
         foldForSearch(suggestion.name) == folded ||
         foldForSearch(suggestion.label) == folded;
 
-    final tags = widget.suggestions.where((suggestion) => !suggestion.isGroup);
-    final groups = widget.suggestions.where((suggestion) => suggestion.isGroup);
+    final tags = widget.suggestions.where((s) => !s.isGroup && !s.isCategory);
+    final groups = widget.suggestions.where((s) => s.isGroup);
+    final categories = widget.suggestions.where((s) => s.isCategory);
     return tags.where(spelled).firstOrNull ??
         tags.where(named).firstOrNull ??
         groups.where(spelled).firstOrNull ??
-        groups.where(named).firstOrNull;
+        groups.where(named).firstOrNull ??
+        categories.where(spelled).firstOrNull ??
+        categories.where(named).firstOrNull;
   }
 
-  bool _isChipped(String name) =>
-      widget.tags.any((tag) => tag.name.toLowerCase() == name.toLowerCase());
+  /// Whether a chip bears [name]. A category and a tag may share theirs
+  /// ("Sport"): each is looked up among its own kind.
+  bool _isChipped(String name, {bool category = false}) =>
+      widget.tags.any((tag) =>
+          tag.isCategory == category &&
+          tag.name.toLowerCase() == name.toLowerCase());
 
   Iterable<TagChipData> _filterSuggestions(TextEditingValue value) {
     final prefix = _prefixOf(value.text);
@@ -311,7 +341,8 @@ class _TagInputState extends State<TagInput> {
         (suggestion.isGroup && widget.onAddGroup == null
             ? !suggestion.members!
                 .every((member) => _isChipped('$prefix$member'))
-            : !_isChipped('$prefix${suggestion.name}')));
+            : !_isChipped('$prefix${suggestion.name}',
+                category: suggestion.isCategory)));
 
     // Tags starting with the query come first, so the top suggestion (which
     // also drives the highlight color below) is the most natural completion.
@@ -319,9 +350,24 @@ class _TagInputState extends State<TagInput> {
         foldForSearch(s.name).startsWith(query) ||
         foldForSearch(s.label).startsWith(query);
 
-    return [
-      ...candidates.where(startsWithQuery),
+    final starting = candidates.where(startsWithQuery);
+    final suggestions = [
+      // There are few categories: theirs would drown under the tags.
+      ...starting.where((s) => s.isCategory),
+      ...starting.where((s) => !s.isCategory),
       ...candidates.where((s) => !startsWithQuery(s)),
+    ];
+    if (widget.onAddCategory == null) return suggestions;
+
+    // Typing a category's name also lists its tags, last.
+    final found = suggestions.toSet();
+    return [
+      ...suggestions,
+      ...widget.suggestions.where((s) =>
+          s.category != null &&
+          foldForSearch(s.category!).startsWith(query) &&
+          !found.contains(s) &&
+          !_isChipped('$prefix${s.name}')),
     ];
   }
 
@@ -377,6 +423,7 @@ class _TagInputState extends State<TagInput> {
                     color: tag.color,
                     excluded: tag.excluded,
                     isGroup: tag.isGroup && !tag.excluded,
+                    isCategory: tag.isCategory && !tag.excluded,
                     large: true,
                     onTap: widget.onRemoveTag == null
                         ? null
@@ -422,7 +469,9 @@ class _TagInputState extends State<TagInput> {
                   final prefix = _prefixOf(_controller.text);
                   option.isGroup
                       ? _addGroup(option, prefix)
-                      : _submit('$prefix${option.name}');
+                      : option.isCategory
+                          ? _addCategory(option, prefix)
+                          : _submit('$prefix${option.name}');
                 },
                 fieldViewBuilder:
                     (context, controller, focusNode, onFieldSubmitted) {
@@ -518,7 +567,7 @@ class _TagInputState extends State<TagInput> {
                             // the tags it adds there instead.
                             final detail = option.isGroup
                                 ? option.members!.join(', ')
-                                : option.category;
+                                : option.wholeCategory ?? option.category;
                             //
                             // The chip comes first: it takes the room it
                             // needs and the detail makes do with the rest.
@@ -546,7 +595,8 @@ class _TagInputState extends State<TagInput> {
                                           id: option.id,
                                           text: option.label,
                                           color: option.color,
-                                          isGroup: option.isGroup),
+                                          isGroup: option.isGroup,
+                                          isCategory: option.isCategory),
                                     ),
                                     if (detail != null) ...[
                                       const SizedBox(width: _detailGap),

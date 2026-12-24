@@ -229,6 +229,82 @@ void main() {
     });
   });
 
+  group('a whole category in the search', () {
+    final alice = Tag(id: 10, tag: 'Alice', idCategory: 3);
+    final january = Tag(id: 20, tag: 'January', idCategory: 1);
+    final withPersons = [
+      Category(
+          id: 1,
+          category: 'Dates',
+          color: '#D3A934',
+          isLocked: true,
+          kind: CategoryKind.date,
+          tags: [january]),
+      Category(
+          id: 3,
+          category: 'Persons',
+          color: '#60ccff',
+          isLocked: false,
+          kind: CategoryKind.person,
+          tags: [alice, Tag(id: 11, tag: 'Bob', idCategory: 3)]),
+      ...categories,
+    ];
+    final events = [
+      eventOn(1, DateTime(2001, 3, 1), [alice]),
+      eventOn(2, DateTime(2001, 1, 1), [dentist]),
+    ];
+    const persons = SearchTerm('Persons', category: true);
+
+    testWidgets('typed, is one chip finding any of its tags', (tester) async {
+      await pumpPage(tester, events, withCategories: withPersons);
+
+      await tester.enterText(find.byType(TextField), 'pers');
+      await tester.pumpAndSettle();
+      expect(find.text('all 2 tags'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ListTile, 'Persons').first);
+      await tester.pumpAndSettle();
+
+      expect(listCubit.state.terms, [persons]);
+      final chip = tester.widget<components.Tag>(
+          find.widgetWithText(components.Tag, 'Persons'));
+      expect(chip.isCategory, isTrue);
+      expect(chip.color, '#60ccff');
+      expect(find.byType(GroupModePill), findsNothing);
+      expect(find.text('Event 1'), findsOneWidget);
+      expect(find.text('Event 2'), findsNothing);
+
+      // A tap on the chip removes the filter.
+      await tester.tap(find.widgetWithText(components.Tag, 'Persons'));
+      await tester.pumpAndSettle();
+      expect(listCubit.state.terms, isEmpty);
+    });
+
+    testWidgets('Dates is not offered: every event has some', (tester) async {
+      await pumpPage(tester, events, withCategories: withPersons);
+
+      await tester.enterText(find.byType(TextField), 'dates');
+      await tester.pumpAndSettle();
+      // Its tags are.
+      expect(find.widgetWithText(ListTile, 'January'), findsOneWidget);
+      expect(find.byType(ListTile), findsOneWidget);
+    });
+
+    testWidgets('picked in the sheet with its All pill', (tester) async {
+      await pumpPage(tester, events, withCategories: withPersons);
+
+      await tester.tap(find.byTooltip('Browse tags'));
+      await tester.pumpAndSettle();
+      // Persons and Others, not Dates.
+      final pills = find.byTooltip('Search the whole category');
+      expect(pills, findsNWidgets(2));
+      await tester.tap(pills.first);
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Search the whole category'), findsNothing);
+      expect(listCubit.state.terms, [persons]);
+    });
+  });
+
   group('the Ongoing panel', () {
     Event openSince(int id, DateTime date, List<Tag> tags) => Event(
         id: id,

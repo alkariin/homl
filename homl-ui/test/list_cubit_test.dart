@@ -184,6 +184,38 @@ void main() {
     expect(cubit.state.chosenTagNames(grouped), isEmpty);
   });
 
+  test('a whole category is one filter, turned over by a -', () {
+    final sorted = [
+      Category(id: 1, category: 'Others', color: '#fff', isLocked: true, tags: [
+        tag(1, 'Football'),
+      ]),
+      Category(
+          id: 2,
+          category: 'Going Out',
+          color: '#eee',
+          isLocked: false,
+          tags: [tag(3, 'Movie Night')]),
+    ];
+    homeCubit = MockHomeCubit();
+    whenListen(homeCubit, const Stream<HomeState>.empty(),
+        initialState: loadedState()
+            .copyWith(events: [football, movie], categories: sorted));
+
+    final cubit = ListCubit(homeCubit);
+    cubit.addCategory('Going Out');
+
+    expect(cubit.state.terms, [const SearchTerm('Going Out', category: true)]);
+    expect(cubit.state.events, [movie]);
+    // The mark wears the category's first tag.
+    expect(cubit.state.chosenTagNames(sorted), ['Movie Night']);
+
+    cubit.addCategory('-Going Out');
+    expect(cubit.state.terms,
+        [const SearchTerm('Going Out', category: true, exclude: true)]);
+    expect(cubit.state.events, [football]);
+    expect(cubit.state.chosenTagNames(sorted), isEmpty);
+  });
+
   test('a range narrows the search, a new one replaces it', () {
     homeCubit = MockHomeCubit();
     whenListen(homeCubit, const Stream<HomeState>.empty(),

@@ -251,8 +251,7 @@ void main() {
     testWidgets('typed in full without accents, adds the accented tag',
         (tester) async {
       final added = <String>[];
-      await tester
-          .pumpWidget(wrap(suggestions: [amelie], onAddTag: added.add));
+      await tester.pumpWidget(wrap(suggestions: [amelie], onAddTag: added.add));
 
       // Instead of creating a second "Amelie" tag next to "Amélie".
       await tester.enterText(find.byType(TextField), 'amelie');
@@ -486,6 +485,111 @@ void main() {
       await tester.enterText(find.byType(TextField), 'ali');
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ListTile, 'Alice'), findsOneWidget);
+    });
+  });
+
+  group('a field taking categories whole', () {
+    /// A tag may bear the name of a category.
+    const persons = TagChipData(
+        id: 3,
+        name: 'Persons',
+        displayName: 'Personnes',
+        color: '#60ccff',
+        highlightColor: '#60ccff',
+        members: ['Alice', 'Bob'],
+        wholeCategory: 'all 2 tags');
+    const perch = TagChipData(id: 8, name: 'Perch', category: 'Animals');
+
+    Widget wrapCategories(
+            {List<TagChipData> tags = const [],
+            List<String>? categories,
+            List<String>? added}) =>
+        MaterialApp(
+          home: Scaffold(
+            body: TagInput(
+              labelText: 'Filter',
+              tags: tags,
+              suggestions: const [alice, bob, perch, family, persons],
+              allowExclusion: true,
+              onAddTag: (name) => added?.add(name),
+              onAddGroup: (_) {},
+              onAddCategory: (name) => categories?.add(name),
+              onSuggestionChanged: (name) => suggested = name,
+            ),
+          ),
+        );
+
+    List<String> offered(WidgetTester tester) => [
+          for (final tile in find.byType(ListTile).evaluate())
+            tester
+                .widget<Tag>(find.descendant(
+                    of: find.byWidget(tile.widget), matching: find.byType(Tag)))
+                .text
+        ];
+
+    testWidgets('offers the category first, then its tags last',
+        (tester) async {
+      await tester.pumpWidget(wrapCategories());
+
+      await tester.enterText(find.byType(TextField), 'per');
+      await tester.pumpAndSettle();
+
+      // Displayed as "Personnes"; "Alice" and "Bob" are there for their
+      // category, the group is not.
+      expect(offered(tester), ['Personnes', 'Perch', 'Alice', 'Bob']);
+      expect(find.text('all 2 tags'), findsOneWidget);
+      // The app bar mark follows one of its tags.
+      expect(suggested, 'Alice');
+    });
+
+    testWidgets('adds it by its stored name, picked or typed, behind its -',
+        (tester) async {
+      final categories = <String>[];
+      final added = <String>[];
+      await tester
+          .pumpWidget(wrapCategories(categories: categories, added: added));
+
+      await tester.enterText(find.byType(TextField), 'person');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Personnes'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '-personnes');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(categories, ['Persons', '-Persons']);
+      expect(added, isEmpty);
+    });
+
+    testWidgets('chips it with its icon, and offers it no more',
+        (tester) async {
+      await tester.pumpWidget(wrapCategories(tags: const [persons]));
+
+      final chip = tester.widget<Tag>(find.byType(Tag));
+      expect(chip.isCategory, isTrue);
+      expect(chip.isGroup, isFalse);
+
+      await tester.enterText(find.byType(TextField), 'person');
+      await tester.pumpAndSettle();
+      expect(offered(tester), ['Alice', 'Bob']);
+    });
+
+    testWidgets('a chipped tag of the same name does not hide it',
+        (tester) async {
+      await tester.pumpWidget(
+          wrapCategories(tags: const [TagChipData(id: 9, name: 'Persons')]));
+
+      await tester.enterText(find.byType(TextField), 'person');
+      await tester.pumpAndSettle();
+      expect(offered(tester), contains('Personnes'));
+    });
+
+    testWidgets('elsewhere, a category name offers nothing', (tester) async {
+      await tester.pumpWidget(wrap(suggestions: const [alice, bob]));
+
+      await tester.enterText(find.byType(TextField), 'person');
+      await tester.pumpAndSettle();
+      expect(find.byType(ListTile), findsNothing);
     });
   });
 

@@ -65,6 +65,13 @@ class ListCubit extends Cubit<ListState> {
     if (term != null && !term.quoted) _addTerm(term.asGroup());
   }
 
+  /// A whole category picked in the field ("-Persons" excludes it) or in the
+  /// tag sheet, by its stored name: the events carrying any of its tags.
+  void addCategory(String typed) {
+    final term = SearchTerm.parse(typed);
+    if (term != null && !term.quoted) _addTerm(term.asCategory());
+  }
+
   /// Switches a group term between one of its tags and all of them.
   void toggleGroupAll(SearchTerm term) {
     final index = state.terms.indexOf(term);

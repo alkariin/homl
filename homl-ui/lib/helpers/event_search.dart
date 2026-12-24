@@ -26,7 +26,7 @@ String normalizeTagName(String name) {
 /// descriptions. That is settled at search time, never when the term is
 /// typed: a term set before the categories load, or before its tag exists,
 /// still finds what it names. A [group] term stands for the tag group of
-/// that name instead.
+/// that name instead, a [category] term for the whole category.
 class SearchTerm extends Equatable {
   /// What was typed, without its leading '-' and its quotes.
   final String text;
@@ -46,14 +46,24 @@ class SearchTerm extends Equatable {
   /// A [group] term asking for every tag of the group, not just one.
   final bool all;
 
+  /// Picked as a whole category, by its stored name (a suggestion, the
+  /// picker, its name typed in full): the events carrying at least one of
+  /// its tags. Excluded, the events carrying none of them. Never set along
+  /// with [group].
+  final bool category;
+
   const SearchTerm(this.text,
       {this.exclude = false,
       this.quoted = false,
       this.group = false,
-      this.all = false});
+      this.all = false,
+      this.category = false});
 
   /// This term as the group of its name, asking for one of its tags.
   SearchTerm asGroup() => SearchTerm(text, exclude: exclude, group: true);
+
+  /// This term as the category of its name.
+  SearchTerm asCategory() => SearchTerm(text, exclude: exclude, category: true);
 
   /// This group term asking for all its tags, or back to one of them.
   SearchTerm toggledAll() =>
@@ -86,8 +96,8 @@ class SearchTerm extends Equatable {
   }
 
   /// Name of the tag the term stands for when one bears it, in the stored
-  /// casing (for a [group] term, once no group bears its name anymore);
-  /// null for a quoted term, which is never a tag.
+  /// casing (for a [group] or [category] term, once none bears its name
+  /// anymore); null for a quoted term, which is never a tag.
   String? get tagName => quoted ? null : normalizeTagName(text);
 
   /// The term as typed: what its chip is called, and how the field tells it
@@ -98,10 +108,11 @@ class SearchTerm extends Equatable {
   bool sameAs(SearchTerm other) =>
       other.quoted == quoted &&
       other.group == group &&
+      other.category == category &&
       other.text.toLowerCase() == text.toLowerCase();
 
   @override
-  List<Object?> get props => [text, exclude, quoted, group, all];
+  List<Object?> get props => [text, exclude, quoted, group, all, category];
 }
 
 /// An inclusive span of calendar days narrowing a search.
@@ -138,9 +149,10 @@ class DayRange extends Equatable {
 /// categories have a tag of that name. Any other term is looked up in the
 /// descriptions (see [foldForSearch]). A [SearchTerm.group] term matches an
 /// event carrying one of the group's tags (through their synonyms too), or
-/// every one of them with [SearchTerm.all]; one naming no group anymore
-/// falls back to the rules above. A term with [SearchTerm.exclude] keeps
-/// the events it does not match.
+/// every one of them with [SearchTerm.all]; a [SearchTerm.category] term
+/// matches one carrying any tag of the category. One naming no group or
+/// category anymore falls back to the rules above. A term with
+/// [SearchTerm.exclude] keeps the events it does not match.
 List<Event> searchEvents(List<Event> events, List<Category> categories,
     {List<SearchTerm> terms = const [],
     DayRange? range,
@@ -169,7 +181,11 @@ List<Event> searchEvents(List<Event> events, List<Category> categories,
 
   final matchers = terms.map((term) {
     final groups = groupsByName[term.tagName];
-    final members = term.group ? groupMemberIds(categories, term.text) : null;
+    final members = term.group
+        ? groupMemberIds(categories, term.text)
+        : term.category
+            ? categoryMemberIds(categories, term.text)
+            : null;
     final bool Function(Event) matches;
     if (members != null) {
       // Members are main tags: their id is the root of their synonyms.
@@ -215,6 +231,26 @@ Set<int>? groupMemberIds(List<Category> categories, String name) {
   return members;
 }
 
+/// The categories named [name], compared like a tag name (see
+/// [normalizeTagName]): one, unless two bear the same name.
+Iterable<Category> categoriesNamed(List<Category> categories, String name) {
+  final wanted = normalizeTagName(name.trim());
+  return categories
+      .where((category) => normalizeTagName(category.category) == wanted);
+}
+
+/// The tags of the categories named [name]; null when none bears it. Ids of
+/// main tags: their synonyms match through them.
+Set<int>? categoryMemberIds(List<Category> categories, String name) {
+  final named = categoriesNamed(categories, name);
+  if (named.isEmpty) return null;
+  return {
+    for (final category in named)
+      for (final tag in category.tags)
+        if (tag.idParentTag == null) tag.id
+  };
+}
+
 /// [text] as the description search compares it: lower-cased, the accents
 /// of the Latin letters dropped, curly apostrophes made straight and any run
 /// of spaces made one, so "Ete", "l'ete" or two spaces typed by mistake still
@@ -258,11 +294,16 @@ final _folds = {
 /// Stored names of the tags [groupMemberIds] finds, in their categories'
 /// order: what a group term's chip lists, and the first one the app bar
 /// mark wears.
-List<String> groupMemberNames(List<Category> categories, String name) {
-  final members = groupMemberIds(categories, name) ?? const {};
-  return [
-    for (final category in categories)
-      for (final tag in category.tags)
-        if (members.contains(tag.id)) tag.tag
-  ];
-}
+List<String> groupMemberNames(List<Category> categories, String name) =>
+    _namesOf(categories, groupMemberIds(categories, name));
+
+/// Stored names of the tags [categoryMemberIds] finds, in their order.
+List<String> categoryMemberNames(List<Category> categories, String name) =>
+    _namesOf(categories, categoryMemberIds(categories, name));
+
+List<String> _namesOf(List<Category> categories, Set<int>? ids) => [
+      if (ids != null)
+        for (final category in categories)
+          for (final tag in category.tags)
+            if (ids.contains(tag.id)) tag.tag
+    ];

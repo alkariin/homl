@@ -1150,6 +1150,12 @@ abstract class AppLocalizations {
   /// **'Events with all of its tags. Tap for at least one.'**
   String get list_groupAllTooltip;
 
+  /// Next to a category suggested whole in the search field: how many tags it stands for.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{its only tag} other{all {count} tags}}'**
+  String list_categoryTags(int count);
+
   /// Title of the strip of events that started on today's date in earlier years.
   ///
   /// In en, this message translates to:
@@ -1365,6 +1371,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a tag'**
   String get categories_pickTag;
+
+  /// Pill on a category of the search's tag picker: filters on the whole category.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get categories_pickAll;
+
+  /// No description provided for @categories_pickAllTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the whole category'**
+  String get categories_pickAllTooltip;
 
   /// No description provided for @categories_renameTag.
   ///
