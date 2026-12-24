@@ -274,6 +274,11 @@ class _FeedScrollViewState extends State<FeedScrollView> {
                   () => _RailDragRecognizer(),
                   (recognizer) => recognizer
                     ..monthAt = ((position) => _downMonth = _monthAt(position))
+                    // The device's touch slop, as the list's own drag uses:
+                    // with Flutter's default, longer than a phone's, the
+                    // list would claim every drag first.
+                    ..gestureSettings =
+                        MediaQuery.maybeGestureSettingsOf(context)
                     // The steps count from where the finger went down.
                     ..dragStartBehavior = DragStartBehavior.down
                     ..onStart = _onScrubStart

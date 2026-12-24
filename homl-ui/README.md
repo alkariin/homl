@@ -705,6 +705,9 @@ a month never splits); `lib/pages/list/view/event_feed.dart` draws them with
   headers above the list) a drag scrolls as usual: the gesture
   (`_RailDragRecognizer`) only claims a pointer that went down on a row,
   found by a hit test for the month each row carries (`MetaData`).
+  It takes the device's touch slop (`gestureSettings`), like the list's own
+  drag: a phone's is shorter than Flutter's default, and the list would
+  otherwise claim every drag before the rail.
   A far month is reached without laying out the rows in between: the list
   is laid out *from* it — the `CustomScrollView`'s `center` is the part of
   the list from that month down, the rows above it are laid out upwards,

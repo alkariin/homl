@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,9 +25,16 @@ final events = [
 const listHeight = 600.0;
 
 void main() {
-  Future<void> pump(WidgetTester tester, {Object? search}) async {
+  /// [touchSlop]: what an Android phone reports, null for Flutter's default.
+  Future<void> pump(WidgetTester tester,
+      {Object? search, double? touchSlop}) async {
     final feed = eventFeed(events);
     await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+            gestureSettings: DeviceGestureSettings(touchSlop: touchSlop)),
+        child: child!,
+      ),
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
@@ -91,6 +99,27 @@ void main() {
     await tester.drag(find.text('June 2002'), const Offset(0, 300));
     await tester.pumpAndSettle();
     expect(find.text('July 2002'), findsOneWidget);
+  });
+
+  // Android phones report a touch slop of 8, under Flutter's default of 18:
+  // the list used to claim the drag before the rail did.
+  testWidgets('the rail wins the drag over the list on a phone',
+      (tester) async {
+    await pump(tester, touchSlop: 8);
+
+    final gesture =
+        await tester.startGesture(tester.getCenter(find.text('20').first));
+    // A finger moves a few pixels per event.
+    for (var moved = 0.0; moved < 6 * step; moved += step / 6) {
+      await gesture.moveBy(const Offset(0, step / 6));
+      await tester.pump();
+    }
+
+    expect(bubble, findsOneWidget);
+    expect(find.text('June 2002'), findsNWidgets(2));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('June 2002')).dy, lessThan(40));
   });
 
   testWidgets('a drag on the cards scrolls the list as usual', (tester) async {
