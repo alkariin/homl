@@ -310,6 +310,49 @@ void main() {
     expect(cubit.state.collapsed, isEmpty);
   });
 
+  test('a category unfolds in the timeline, a searched one by itself', () {
+    homeCubit = MockHomeCubit();
+    whenListen(homeCubit, const Stream<HomeState>.empty(),
+        initialState: loadedState());
+    final cubit = ListCubit(homeCubit);
+
+    cubit.addCategory('-Others');
+    expect(cubit.state.expanded, isEmpty);
+    cubit.addCategory('Others');
+    expect(cubit.state.expanded, {1});
+
+    // Kept through a view switch and a search.
+    cubit.toggleTimeline();
+    cubit.addTypedTerm('foot');
+    expect(cubit.state.expanded, {1});
+    cubit.toggleCategory(1);
+    expect(cubit.state.expanded, isEmpty);
+  });
+
+  test('something picked in the timeline adds to the search, in the list', () {
+    homeCubit = MockHomeCubit();
+    whenListen(homeCubit, const Stream<HomeState>.empty(),
+        initialState: loadedState());
+    final cubit = ListCubit(homeCubit)
+      ..addCategory('Others')
+      ..toggleTimeline();
+    final year = DayRange(DateTime(2026), DateTime(2026, 12, 31));
+
+    cubit.showPicked(const SearchTerm('Football'), year);
+    expect(cubit.state.timeline, isFalse);
+    expect(cubit.state.terms, [
+      const SearchTerm('Others', category: true),
+      const SearchTerm('Football'),
+    ]);
+    expect(cubit.state.range, year);
+    expect(cubit.state.events, [football, foot]);
+
+    // Without days of its own, it keeps those of the search.
+    cubit.showPicked(const SearchTerm('Football'), null);
+    expect(cubit.state.terms, hasLength(2));
+    expect(cubit.state.range, year);
+  });
+
   test('re-applies the filters when the shared events change', () async {
     homeCubit = MockHomeCubit();
     final controller = StreamController<HomeState>();

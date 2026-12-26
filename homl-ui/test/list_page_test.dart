@@ -25,7 +25,7 @@ import 'package:homl/pages/list/view/activity_calendar.dart';
 import 'package:homl/pages/list/view/last_time_summary.dart';
 import 'package:homl/pages/list/view/on_this_day_strip.dart';
 import 'package:homl/pages/list/view/ongoing_panel.dart';
-import 'package:homl/pages/list/view/period_timeline.dart';
+import 'package:homl/pages/list/view/tag_timeline.dart';
 
 class MockHomeCubit extends MockCubit<HomeState> implements HomeCubit {}
 
@@ -531,12 +531,12 @@ void main() {
       await pumpPage(tester, events);
 
       listCubit
-          .setRange(DayRange(DateTime(2003, 1, 1), DateTime(2003, 12, 31)));
+          .setRange(DayRange(DateTime(2003, 1, 1), DateTime(2003, 12, 30)));
       await tester.pumpAndSettle();
 
-      final label = find.text('Jan 1, 2003 \u2013 Dec 31, 2003');
+      final label = find.text('Jan 1, 2003 \u2013 Dec 30, 2003');
       expect(label, findsOneWidget);
-      expect(chipLabelled(tester, 'Jan 1, 2003 \u2013 Dec 31, 2003').isDate,
+      expect(chipLabelled(tester, 'Jan 1, 2003 \u2013 Dec 30, 2003').isDate,
           isTrue);
       expect(find.text('Event 1'), findsNothing);
       expect(find.text('Event 2'), findsOneWidget);
@@ -559,105 +559,173 @@ void main() {
         kind: CategoryKind.date,
         tags: []);
     final lisbon = Tag(id: 5, tag: 'Lisbon', idCategory: 3);
-    final places = Category(
-        id: 3,
-        category: 'Places',
-        color: '#ccff90',
-        isLocked: false,
-        kind: CategoryKind.custom,
-        tags: [lisbon]);
-    final withPlaces = [dates, places, ...categories];
+    final porto = Tag(id: 6, tag: 'Porto', idCategory: 3);
+    final withPorto = [
+      dates,
+      Category(
+          id: 3,
+          category: 'Places',
+          color: '#ccff90',
+          isLocked: false,
+          kind: CategoryKind.custom,
+          tags: [porto, lisbon]),
+      ...categories
+    ];
 
-    Event period(int id, DateTime date, List<Tag> tags,
-            {DateTime? end, bool ongoing = false, String text = ''}) =>
-        Event(
-            id: id,
-            description: text,
-            date: date,
-            endDate: end,
-            isOngoing: ongoing,
-            tags: tags);
+    /// Two years, so a tap picks one of them.
+    final events = [
+      eventOn(1, DateTime(2019, 3, 10), [lisbon]),
+      eventOn(2, DateTime(2020, 5, 20), [lisbon]),
+      eventOn(3, DateTime(2020, 7, 1), [porto]),
+      eventOn(4, DateTime(2020, 8, 1), [cinema]),
+    ];
 
     Future<void> pumpTimeline(WidgetTester tester, List<Event> events) async {
-      await pumpPage(tester, events, withCategories: withPlaces);
-      listCubit.toggleTimeline();
+      await pumpPage(tester, events, withCategories: withPorto);
+      await tester.tap(find.text('Timeline'));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('takes the place of the list and of the strip', (tester) async {
+    /// A point of the row of [name], at [position] on the axis.
+    Offset onAxis(WidgetTester tester, String name, double position) {
+      final width =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      final labels = ((width - 40) * 0.32).clamp(96.0, 220.0);
+      return Offset(20 + labels + position * (width - 40 - labels),
+          tester.getCenter(find.text(name)).dy);
+    }
+
+    testWidgets('takes the place of the list, and gives it back',
+        (tester) async {
       await pumpTimeline(tester, [
-        eventOn(1, anniversary, [cinema]),
-        period(2, DateTime(2019, 3, 1), [lisbon],
-            end: DateTime(2021, 6, 30), text: 'Moved'),
+        ...events,
+        eventOn(5, anniversary, [cinema])
       ]);
 
-      expect(find.byType(PeriodTimeline), findsOneWidget);
+      expect(find.byType(TagTimeline), findsOneWidget);
       expect(find.byType(OnThisDayStrip), findsNothing);
       expect(find.byType(EventRow), findsNothing);
-      expect(find.text('Lisbon'), findsOneWidget);
-      expect(find.text('2 years'), findsOneWidget);
-      expect(find.text('1 single-day event is not shown'), findsOneWidget);
 
-      // And back.
-      listCubit.toggleTimeline();
+      await tester.tap(find.text('List'));
       await tester.pumpAndSettle();
-      expect(find.byType(PeriodTimeline), findsNothing);
+      expect(find.byType(TagTimeline), findsNothing);
       expect(find.byType(OnThisDayStrip), findsOneWidget);
     });
 
-    testWidgets('a row is called by its tags, its description, its dates',
+    testWidgets('a category unfolds into its tags, the most used first',
         (tester) async {
-      await pumpTimeline(tester, [
-        period(1, DateTime(2019, 3, 1), [lisbon], end: DateTime(2021, 6, 30)),
-        period(2, DateTime(2015, 9, 1), [],
-            end: DateTime(2016, 6, 30), text: 'Gap year\nthen more'),
-        period(3, DateTime(2021, 3, 3), [], end: DateTime(2021, 6, 1)),
-        period(4, DateTime(2024, 5, 1), [], ongoing: true),
-      ]);
+      await pumpTimeline(tester, events);
 
-      expect(find.text('Lisbon'), findsOneWidget);
-      expect(find.text('Gap year'), findsOneWidget);
-      expect(find.text('Mar 2021 – Jun 2021'), findsOneWidget);
-      expect(find.text('May 2024 – Ongoing'), findsOneWidget);
-      expect(find.textContaining('single-day'), findsNothing);
+      expect(find.text('Places'), findsOneWidget);
+      expect(find.text('Others'), findsOneWidget);
+      expect(find.text('Dates'), findsNothing);
+      expect(find.text('Lisbon'), findsNothing);
+
+      await tester.tap(find.text('Places'));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('Lisbon')).dy,
+          lessThan(tester.getTopLeft(find.text('Porto')).dy));
+      expect(find.text('Cinema'), findsNothing);
+
+      await tester.tap(find.text('Places'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lisbon'), findsNothing);
     });
 
-    testWidgets('a tap on a row opens its event', (tester) async {
-      await pumpTimeline(tester, [
-        period(1, DateTime(2019, 3, 1), [lisbon],
-            end: DateTime(2021, 6, 30), text: 'Moved for the job'),
-      ]);
-      expect(find.text('Moved for the job'), findsNothing);
-
+    testWidgets('a tap on a tag lists its events', (tester) async {
+      await pumpTimeline(tester, events);
+      await tester.tap(find.text('Places'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Lisbon'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Moved for the job'), findsOneWidget);
+      expect(find.byType(TagTimeline), findsNothing);
+      expect(listCubit.state.terms, [const SearchTerm('Lisbon')]);
+      expect(listCubit.state.range, isNull);
+      expect(listCubit.state.events.map((event) => event.id), [1, 2]);
     });
 
-    testWidgets('follows the search', (tester) async {
-      await pumpTimeline(tester, [
-        period(1, DateTime(2019, 3, 1), [lisbon], end: DateTime(2021, 6, 30)),
-        period(2, DateTime(2010, 1, 1), [cinema], end: DateTime(2012, 1, 1)),
-      ]);
-      expect(find.text('Cinema'), findsOneWidget);
-
-      listCubit.addTypedTerm('Lisbon');
+    testWidgets('a tap on what is drawn lists that year', (tester) async {
+      await pumpTimeline(tester, events);
+      await tester.tapAt(onAxis(tester, 'Places', 0.75));
       await tester.pumpAndSettle();
 
-      expect(find.text('Lisbon'), findsWidgets);
-      expect(find.text('Cinema'), findsNothing);
+      expect(
+          listCubit.state.terms, [const SearchTerm('Places', category: true)]);
+      expect(listCubit.state.range,
+          DayRange(DateTime(2020), DateTime(2020, 12, 31)));
+      expect(listCubit.state.events.map((event) => event.id), [2, 3]);
+      expect(find.byType(EventRow), findsWidgets);
     });
 
-    testWidgets('without a period, says what makes one', (tester) async {
+    testWidgets('a tap where nothing is drawn does what the name does',
+        (tester) async {
+      await pumpTimeline(tester, events);
+      // Others has nothing in 2019: it unfolds.
+      await tester.tapAt(onAxis(tester, 'Others', 0.25));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TagTimeline), findsOneWidget);
+      expect(find.text('Cinema'), findsOneWidget);
+    });
+
+    testWidgets('follows the search, a searched category unfolded',
+        (tester) async {
+      await pumpTimeline(tester, events);
+      listCubit.addCategory('Places');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Porto'), findsOneWidget);
+      expect(find.text('Others'), findsNothing);
+      // It is a calendar of its own.
+      expect(find.byType(ActivityCalendar), findsNothing);
+      expect(find.byType(LastTimeSummary), findsOneWidget);
+    });
+
+    testWidgets('a search within a year is drawn over its months',
+        (tester) async {
+      await pumpTimeline(tester, events);
+      expect(find.text('2019'), findsOneWidget);
+      listCubit.setRange(DayRange(DateTime(2020), DateTime(2020, 12, 31)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2019'), findsNothing);
+      expect(find.text('Jul'), findsOneWidget);
+      expect(find.widgetWithText(components.Tag, '2020'), findsOneWidget);
+      await tester.tapAt(onAxis(tester, 'Places', 0.54));
+      await tester.pumpAndSettle();
+      expect(listCubit.state.range,
+          DayRange(DateTime(2020, 7), DateTime(2020, 7, 31)));
+      expect(find.widgetWithText(components.Tag, 'July 2020'), findsOneWidget);
+      expect(listCubit.state.events.map((event) => event.id), [3]);
+    });
+
+    testWidgets('the events without a tag have a row, which picks nothing',
+        (tester) async {
       await pumpTimeline(tester, [
-        eventOn(1, DateTime(2001, 1, 1), [cinema])
+        ...events,
+        eventOn(5, DateTime(2020, 9, 1), const []),
       ]);
 
-      expect(
-          find.text('No period here. An event with an end date, or still '
-              'ongoing, shows up on the timeline.'),
-          findsOneWidget);
+      await tester.tap(find.text('No tag'));
+      await tester.tapAt(onAxis(tester, 'No tag', 0.75));
+      await tester.pumpAndSettle();
+      expect(find.byType(TagTimeline), findsOneWidget);
+      expect(listCubit.state.isSearching, isFalse);
+    });
+
+    testWidgets('fits a larger text size', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      // An overflow would fail the test.
+      await pumpTimeline(tester, events);
+      await tester.tap(find.text('Places'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lisbon'), findsOneWidget);
     });
   });
 

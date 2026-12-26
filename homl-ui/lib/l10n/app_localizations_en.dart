@@ -567,25 +567,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get list_showTimeline => 'Show the timeline';
+  String get list_viewList => 'List';
 
   @override
-  String get list_showList => 'Show the list';
+  String get list_viewTimeline => 'Timeline';
 
   @override
-  String get timeline_empty =>
-      'No period here. An event with an end date, or still ongoing, shows up on the timeline.';
-
-  @override
-  String timeline_singleDays(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count single-day events are not shown',
-      one: '1 single-day event is not shown',
-    );
-    return '$_temp0';
-  }
+  String get timeline_untagged => 'No tag';
 
   @override
   String get list_noEvents => 'No events found';

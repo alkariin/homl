@@ -14,8 +14,8 @@ class ListState extends Equatable {
   /// network); the filtering itself is synchronous.
   final bool loading;
 
-  /// The results are shown as the timeline of their periods rather than the
-  /// list of events (the app bar switch on the Search tab).
+  /// The results are shown as a timeline by category and tag rather than the
+  /// list of events (the switch above them).
   final bool timeline;
 
   /// The months folded in the list (a tap on their heading): their events
@@ -24,13 +24,18 @@ class ListState extends Equatable {
   /// long as the home page lives.
   final Set<DateTime> collapsed;
 
+  /// The categories unfolded into their tags in the timeline, by id. Kept
+  /// the same way.
+  final Set<int> expanded;
+
   const ListState(
       {required this.terms,
       this.range,
       required this.events,
       required this.loading,
       this.timeline = false,
-      this.collapsed = const {}});
+      this.collapsed = const {},
+      this.expanded = const {}});
 
   ListState.initial() : this(terms: [], events: [], loading: true);
 
@@ -58,5 +63,5 @@ class ListState extends Equatable {
 
   @override
   List<Object?> get props =>
-      [terms, range, events, loading, timeline, collapsed];
+      [terms, range, events, loading, timeline, collapsed, expanded];
 }

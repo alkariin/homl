@@ -31,7 +31,8 @@ class ListCubit extends Cubit<ListState> {
     _search(state.terms, state.range);
   }
 
-  void _search(List<SearchTerm> terms, DayRange? range) {
+  void _search(List<SearchTerm> terms, DayRange? range,
+      {bool? timeline, Set<int>? expanded}) {
     final home = homeCubit.state;
     emit(ListState(
       terms: terms,
@@ -39,8 +40,9 @@ class ListCubit extends Cubit<ListState> {
       events: searchEvents(home.events, home.categories,
           terms: terms, range: range, today: _now()),
       loading: !home.initialized,
-      timeline: state.timeline,
+      timeline: timeline ?? state.timeline,
       collapsed: state.collapsed,
+      expanded: expanded ?? state.expanded,
     ));
   }
 
@@ -66,19 +68,28 @@ class ListCubit extends Cubit<ListState> {
   }
 
   /// A whole category picked in the field ("-Persons" excludes it) or in the
-  /// tag sheet, by its stored name: the events carrying any of its tags.
+  /// tag sheet, by its stored name: the events carrying any of its tags. The
+  /// timeline then shows them tag by tag.
   void addCategory(String typed) {
     final term = SearchTerm.parse(typed);
-    if (term != null && !term.quoted) _addTerm(term.asCategory());
+    if (term == null || term.quoted) return;
+    final category = term.exclude
+        ? null
+        : categoriesNamed(homeCubit.state.categories, term.text).firstOrNull;
+    _search(_with(term.asCategory()), state.range,
+        expanded: {...state.expanded, if (category != null) category.id});
   }
 
   /// Searches [category] alone, in place of whatever was asked: "Show the 12
-  /// events" on its page finds those twelve, in the list: the timeline only
-  /// has the periods among them.
-  void showCategory(Category category) {
-    if (state.timeline) toggleTimeline();
-    _search([SearchTerm(category.category, category: true)], null);
-  }
+  /// events" on its page finds those twelve, in the list.
+  void showCategory(Category category) =>
+      _search([SearchTerm(category.category, category: true)], null,
+          timeline: false);
+
+  /// Something picked in the timeline: its events, in the list. [term] adds
+  /// to the search, [range] (when the tap aimed at one) replaces its days.
+  void showPicked(SearchTerm term, DayRange? range) =>
+      _search(_with(term), range ?? state.range, timeline: false);
 
   /// Switches a group term between one of its tags and all of them.
   void toggleGroupAll(SearchTerm term) {
@@ -87,16 +98,16 @@ class ListCubit extends Cubit<ListState> {
     _search([...state.terms]..[index] = term.toggledAll(), state.range);
   }
 
-  /// Adds [term] unless it is there already. The same term the other way
-  /// round ("-Bob" while "Bob" is set) turns over in place, since asking for
-  /// both could only ever find nothing.
-  void _addTerm(SearchTerm term) {
+  void _addTerm(SearchTerm term) => _search(_with(term), state.range);
+
+  /// The terms with [term], unless it is there already. The same term the
+  /// other way round ("-Bob" while "Bob" is set) turns over in place, since
+  /// asking for both could only ever find nothing.
+  List<SearchTerm> _with(SearchTerm term) {
     final index = state.terms.indexWhere(term.sameAs);
-    if (index == -1) {
-      _search([...state.terms, term], state.range);
-    } else if (state.terms[index].exclude != term.exclude) {
-      _search([...state.terms]..[index] = term, state.range);
-    }
+    if (index == -1) return [...state.terms, term];
+    if (state.terms[index].exclude == term.exclude) return state.terms;
+    return [...state.terms]..[index] = term;
   }
 
   void removeTerm(SearchTerm term) {
@@ -107,32 +118,30 @@ class ListCubit extends Cubit<ListState> {
   /// it.
   void setRange(DayRange? range) => _search(state.terms, range);
 
-  /// Switches between the event list and the timeline of the periods.
-  /// The search stays as it is: both views show the same results.
-  void toggleTimeline() {
-    emit(ListState(
-      terms: state.terms,
-      range: state.range,
-      events: state.events,
-      loading: state.loading,
-      timeline: !state.timeline,
-      collapsed: state.collapsed,
-    ));
-  }
+  void _show({bool? timeline, Set<DateTime>? collapsed, Set<int>? expanded}) =>
+      emit(ListState(
+        terms: state.terms,
+        range: state.range,
+        events: state.events,
+        loading: state.loading,
+        timeline: timeline ?? state.timeline,
+        collapsed: collapsed ?? state.collapsed,
+        expanded: expanded ?? state.expanded,
+      ));
+
+  static Set<T> _toggled<T>(Set<T> set, T value) =>
+      set.contains(value) ? ({...set}..remove(value)) : {...set, value};
+
+  /// Switches between the event list and the timeline. The search stays as
+  /// it is: both views show the same results.
+  void toggleTimeline() => _show(timeline: !state.timeline);
 
   /// Folds [month] (its first day) in the list, or unfolds it.
-  void toggleMonth(DateTime month) {
-    emit(ListState(
-      terms: state.terms,
-      range: state.range,
-      events: state.events,
-      loading: state.loading,
-      timeline: state.timeline,
-      collapsed: state.collapsed.contains(month)
-          ? ({...state.collapsed}..remove(month))
-          : {...state.collapsed, month},
-    ));
-  }
+  void toggleMonth(DateTime month) =>
+      _show(collapsed: _toggled(state.collapsed, month));
+
+  /// Unfolds the category of [id] into its tags in the timeline, or folds it.
+  void toggleCategory(int id) => _show(expanded: _toggled(state.expanded, id));
 
   @override
   Future<void> close() {
