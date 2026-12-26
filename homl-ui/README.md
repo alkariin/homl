@@ -498,6 +498,29 @@ linked to an event (`homl-web/docs/tag-groups.md`). In the app:
 - the app bar mark and the input border follow a group suggestion like a tag
   of its category (the input reports its first tag).
 
+### Searching a whole category
+
+On the **Search tab** a category is one filter too (`TagInput.onAddCategory`,
+a `SearchTerm` with `category`): it finds the events carrying **any** of its
+tags, through their synonyms, and `-Persons` those carrying none.
+
+- **Typing its name** offers it first, under its displayed name, with "all 42
+  tags" on the right (`wholeCategoryChip` in
+  `lib/helpers/category_labels.dart`); its tags follow at the end of the
+  list, after the tags whose own name matches. Enter on the full name adds
+  the category, unless a tag or a group bears that name: those win, as what
+  was typed, and the category stays one tap away. Quotes still look the word
+  up in the descriptions.
+- **In the picker sheet**, an "All" pill on the category's card adds it.
+- Its chip wears the tags icon of the Categories tab. It has no any/all pill
+  like a group's: no event carries every person.
+- **Dates** is not offered, since every event has date tags; its tags are.
+- The term keeps the stored name and is resolved at search time
+  (`categoryMemberIds` in `lib/helpers/event_search.dart`): a tag added later
+  counts at once, and once no category bears the name (renamed, deleted) the
+  term falls back to a tag or a text of it, like a group's.
+- The Insert tab suggests no category: an event gets tags.
+
 Both tag inputs carry a **browse button** next to the field (a tonal square
 the height of the field, wearing the Categories tab's tag icon): it opens the
 picker sheet on the Search tab, where tapping a tag inserts it as a search
@@ -1085,6 +1108,7 @@ What the field takes (`SearchTerm.parse`):
 | `Alice` | a tag: the events carrying it |
 | `beach`, when no tag bears that name | the events whose description contains it |
 | `"Paris"` | the descriptions only, even with a tag named Paris |
+| `Persons`, a category | the events carrying any of its tags (see "Searching a whole category") |
 | `-Bob`, `-"beach"` | the events the term does **not** match |
 
 - **Tag or text.** A term is a tag when a tag bears its name, synonyms

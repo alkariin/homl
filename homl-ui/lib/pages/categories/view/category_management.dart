@@ -40,6 +40,10 @@ class CategoryManagementBody extends StatelessWidget {
   /// in the picker when null.
   final void Function(TagGroup group, List<TagView> tags)? onGroupSelected;
 
+  /// Picker mode: takes a whole category (the search). Its card then has an
+  /// "All" pill, except Dates: every event has some. No pill when null.
+  final void Function(Category category)? onCategorySelected;
+
   /// Lists the Dates category too. False where picking one makes no sense:
   /// an event's date tags come from its period, never from the picker (see
   /// [showTagPickerSheet]). Searching by month or year stays fair game.
@@ -52,6 +56,7 @@ class CategoryManagementBody extends StatelessWidget {
   const CategoryManagementBody(
       {this.onTagSelected,
       this.onGroupSelected,
+      this.onCategorySelected,
       this.showDates = true,
       this.excludeTagIds = const {},
       super.key});
@@ -76,6 +81,10 @@ class CategoryManagementBody extends StatelessWidget {
                 category: category,
                 onTagSelected: onTagSelected,
                 onGroupSelected: onGroupSelected,
+                onCategorySelected:
+                    isDateCategory(category) || category.tags.isEmpty
+                        ? null
+                        : onCategorySelected,
                 excludeTagIds: excludeTagIds))
             .toList(),
       );
@@ -90,9 +99,11 @@ class CategoryManagementBody extends StatelessWidget {
 /// [offerGroups] false only single tags are offered, never one of
 /// [excludeTagIds]. A tapped group goes to [onGroupSelected] (the search,
 /// which takes it whole), or else its tags to [onTagSelected], one by one.
+/// With [onCategorySelected], a category can be picked whole too.
 void showTagPickerSheet(BuildContext context,
     {required void Function(TagView tag) onTagSelected,
     void Function(TagGroup group)? onGroupSelected,
+    void Function(Category category)? onCategorySelected,
     bool showDates = true,
     String? title,
     bool offerGroups = true,
@@ -126,6 +137,12 @@ void showTagPickerSheet(BuildContext context,
                 Navigator.pop(sheetContext);
                 onTagSelected(tag);
               },
+              onCategorySelected: onCategorySelected == null
+                  ? null
+                  : (category) {
+                      Navigator.pop(sheetContext);
+                      onCategorySelected(category);
+                    },
               // Taken whole where the caller wants it; otherwise a group
               // stands for its tags, each handed over as if picked alone.
               onGroupSelected: offerGroups
@@ -153,12 +170,14 @@ class _CategoryTile extends StatefulWidget {
   final Category category;
   final void Function(TagView tag)? onTagSelected;
   final void Function(TagGroup group, List<TagView> tags)? onGroupSelected;
+  final void Function(Category category)? onCategorySelected;
   final Set<int> excludeTagIds;
 
   const _CategoryTile(
       {required this.category,
       required this.onTagSelected,
       required this.onGroupSelected,
+      this.onCategorySelected,
       this.excludeTagIds = const {}});
 
   @override
@@ -290,6 +309,9 @@ class _CategoryTileState extends State<_CategoryTile> {
                         ],
                       ),
                     ),
+                    if (widget.onCategorySelected case final onSelected?)
+                      _WholeCategoryPill(
+                          color: base, onTap: () => onSelected(category)),
                     if (!isPicker && !category.isLocked)
                       PopupMenuButton<String>(
                         icon: FaIcon(FontAwesomeIcons.ellipsisVertical,
@@ -427,6 +449,45 @@ class _CategoryTileState extends State<_CategoryTile> {
                     ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "All", on a category card of the search's picker: takes the category whole.
+class _WholeCategoryPill extends StatelessWidget {
+  final Color color;
+  final VoidCallback onTap;
+
+  const _WholeCategoryPill({required this.color, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final localization = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Tooltip(
+        message: localization.categories_pickAllTooltip,
+        child: Material(
+          color: color.withValues(alpha: 0.35),
+          shape: StadiumBorder(
+              side:
+                  BorderSide(color: darken(color, .3).withValues(alpha: 0.4))),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+              child: Text(
+                localization.categories_pickAll,
+                style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: context.homl.ink.withValues(alpha: 0.75)),
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -272,6 +272,15 @@
   "list_groupAll": "all",
   "list_groupAnyTooltip": "Events with at least one of its tags. Tap for all of them.",
   "list_groupAllTooltip": "Events with all of its tags. Tap for at least one.",
+  "list_categoryTags": "{count, plural, =1{its only tag} other{all {count} tags}}",
+  "@list_categoryTags": {
+    "description": "Next to a category suggested whole in the search field: how many tags it stands for.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "list_onThisDay": "On this day",
   "@list_onThisDay": {
     "description": "Title of the strip of events that started on today's date in earlier years."
@@ -416,6 +425,11 @@
   "categories_newTag": "New tag",
   "categories_browseTags": "Browse tags",
   "categories_pickTag": "Choose a tag",
+  "categories_pickAll": "All",
+  "@categories_pickAll": {
+    "description": "Pill on a category of the search's tag picker: filters on the whole category."
+  },
+  "categories_pickAllTooltip": "Search the whole category",
   "categories_renameTag": "Rename tag",
   "categories_deleteTag": "Delete tag",
   "categories_addSynonym": "Add a synonym",

@@ -50,9 +50,24 @@ class ListPage extends StatelessWidget {
   /// The chip of a search term. Named after the term as typed ("-Bob"), so
   /// the field knows it is chipped and a tap hands it back for removal. A
   /// term naming a tag wears that tag; any other one is printed in quotes.
-  static TagChipData _chipOf(SearchTerm term, HomeState home, String locale) {
-    // A group naming no group anymore falls back to a tag or a text, as it
-    // searches (see searchEvents).
+  static TagChipData _chipOf(SearchTerm term, HomeState home, String locale,
+      AppLocalizations localization) {
+    final category = term.category
+        ? categoriesNamed(home.categories, term.text).firstOrNull
+        : null;
+    if (category != null) {
+      final whole = wholeCategoryChip(category, localization);
+      return TagChipData(
+          id: -1,
+          name: term.typed,
+          displayName: whole.displayName,
+          color: whole.color,
+          members: whole.members,
+          wholeCategory: whole.wholeCategory,
+          excluded: term.exclude);
+    }
+    // A group naming no group anymore (or a category, above) falls back to a
+    // tag or a text, as it searches (see searchEvents).
     final members = term.group
         ? groupMemberNames(home.categories, term.text)
         : const <String>[];
@@ -82,12 +97,15 @@ class ListPage extends StatelessWidget {
         excluded: term.exclude);
   }
 
-  /// The search term [chip] stands for, if it is still set.
-  static SearchTerm? _termOf(List<SearchTerm> terms, TagChipData chip) => terms
-      .where((term) =>
-          term.typed == chip.name &&
-          (term.group && chip.isGroup || !chip.isGroup))
-      .firstOrNull;
+  /// The search term [chip] stands for, if it is still set: the one of its
+  /// kind or, for a plain chip, a group or a category that fell back to one.
+  static SearchTerm? _termOf(List<SearchTerm> terms, TagChipData chip) {
+    final named = terms.where((term) => term.typed == chip.name);
+    final same = named.where((term) =>
+        term.group == chip.isGroup && term.category == chip.isCategory);
+    return same.firstOrNull ??
+        (chip.isGroup || chip.isCategory ? null : named.firstOrNull);
+  }
 
   /// "Mar 3, 2019 – Aug 12, 2021", or the one day.
   static String _rangeLabel(DayRange range, String locale) {
@@ -274,7 +292,7 @@ class ListPage extends StatelessWidget {
                   ),
               ],
               tags: listState.terms
-                  .map((term) => _chipOf(term, homeState, locale))
+                  .map((term) => _chipOf(term, homeState, locale, localization))
                   .toList(),
               suggestions: [
                 ...homeState.allTagsMap.values.map((tagView) => TagChipData(
@@ -290,10 +308,16 @@ class ListPage extends StatelessWidget {
                 // A group is one filter: the events carrying one of its
                 // tags, or all of them once its pill is switched.
                 ...tagGroupSuggestions(homeState.categories),
+                // So is a whole category. Not Dates: every event has some.
+                for (final category in homeState.categories)
+                  if (!isDateCategory(category) && category.tags.isNotEmpty)
+                    wholeCategoryChip(category, localization),
               ],
               onAddTag: (typed) =>
                   context.read<ListCubit>().addTypedTerm(typed),
               onAddGroup: (typed) => context.read<ListCubit>().addGroup(typed),
+              onAddCategory: (typed) =>
+                  context.read<ListCubit>().addCategory(typed),
               onRemoveTag: (chip) {
                 final cubit = context.read<ListCubit>();
                 final term = _termOf(cubit.state.terms, chip);
@@ -319,6 +343,8 @@ class ListPage extends StatelessWidget {
                     context.read<ListCubit>().addTag(tag.tagName),
                 onGroupSelected: (group) =>
                     context.read<ListCubit>().addGroup(group.name),
+                onCategorySelected: (category) =>
+                    context.read<ListCubit>().addCategory(category.category),
               ),
               // The app bar mark follows the tag being typed, then the
               // filters already chosen.

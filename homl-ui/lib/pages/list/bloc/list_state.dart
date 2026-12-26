@@ -39,8 +39,9 @@ class ListState extends Equatable {
 
   /// The tags the search asks for, in the stored casing: what the app bar
   /// mark follows. An excluded or quoted term is no tag to wear; a term
-  /// naming no tag falls through the mark's own lookup. A group stands for
-  /// its first tag, which shares its category, as in the field.
+  /// naming no tag falls through the mark's own lookup. A group, or a whole
+  /// category, stands for its first tag, which wears its color, as in the
+  /// field.
   List<String> chosenTagNames(List<Category> categories) => [
         for (final term in terms)
           if (term.exclude)
@@ -48,6 +49,9 @@ class ListState extends Equatable {
           else if (term.group &&
               groupMemberNames(categories, term.text).isNotEmpty)
             groupMemberNames(categories, term.text).first
+          else if (term.category &&
+              categoryMemberNames(categories, term.text).isNotEmpty)
+            categoryMemberNames(categories, term.text).first
           else if (term.tagName != null)
             term.tagName!,
       ];

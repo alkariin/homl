@@ -618,6 +618,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Events with all of its tags. Tap for at least one.';
 
   @override
+  String list_categoryTags(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'all $count tags',
+      one: 'its only tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get list_onThisDay => 'On this day';
 
   @override
@@ -833,6 +844,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categories_pickTag => 'Choose a tag';
+
+  @override
+  String get categories_pickAll => 'All';
+
+  @override
+  String get categories_pickAllTooltip => 'Search the whole category';
 
   @override
   String get categories_renameTag => 'Rename tag';

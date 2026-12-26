@@ -23,6 +23,10 @@ class Tag extends StatelessWidget {
   /// A tag group (a shortcut for its tags), marked with a stack icon.
   final bool isGroup;
 
+  /// A whole category (a filter of the Search tab), marked with the tags icon
+  /// of the Categories tab.
+  final bool isCategory;
+
   /// A search term the events must not match, marked with a ban icon.
   final bool excluded;
   final bool large;
@@ -73,6 +77,7 @@ class Tag extends StatelessWidget {
       this.onDeleteTag,
       this.isDate = false,
       this.isGroup = false,
+      this.isCategory = false,
       this.excluded = false,
       this.large = false,
       this.count = 0,
@@ -108,13 +113,15 @@ class Tag extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (excluded || isDate || isGroup) ...[
+              if (excluded || isDate || isGroup || isCategory) ...[
                 FaIcon(
                     excluded
                         ? FontAwesomeIcons.ban
                         : isDate
                             ? FontAwesomeIcons.calendar
-                            : FontAwesomeIcons.layerGroup,
+                            : isCategory
+                                ? FontAwesomeIcons.tags
+                                : FontAwesomeIcons.layerGroup,
                     size: large ? 13 : 12,
                     color: label),
                 const SizedBox(width: 5),

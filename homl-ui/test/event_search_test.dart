@@ -329,4 +329,63 @@ void main() {
           const SearchTerm('Family', group: true, all: true));
     });
   });
+
+  group('a whole category term', () {
+    final alice = tag(10, 'Alice');
+    final ali = tag(11, 'Ali', parent: 10);
+    final bob = tag(12, 'Bob');
+    final paris = tag(20, 'Paris');
+    Category category(int id, String name, List<Tag> tags) => Category(
+        id: id, category: name, color: '#fff', isLocked: false, tags: tags);
+    final categories = [
+      category(1, 'Persons', [alice, ali, bob]),
+      category(2, 'Places', [paris]),
+      category(3, 'Empty', const []),
+    ];
+    final withAlias = event(1, [ali]);
+    final withBob = event(2, [bob, paris]);
+    final withParis = event(3, [paris]);
+    final untagged = event(4, const []);
+    final all = [withAlias, withBob, withParis, untagged];
+
+    List<Event> search(List<SearchTerm> terms) =>
+        searchEvents(all, categories, terms: terms, today: DateTime(2026));
+
+    test('finds the events with any of its tags, synonyms included', () {
+      expect(search([const SearchTerm('persons', category: true)]),
+          [withAlias, withBob]);
+    });
+
+    test('excluded, keeps the events with none of them', () {
+      expect(
+          search([const SearchTerm('Persons', category: true, exclude: true)]),
+          [withParis, untagged]);
+    });
+
+    test('combines with the other terms', () {
+      expect(
+          search([
+            const SearchTerm('Persons', category: true),
+            const SearchTerm('Places', category: true),
+          ]),
+          [withBob]);
+    });
+
+    test('a category without tags finds nothing', () {
+      expect(search([const SearchTerm('Empty', category: true)]), isEmpty);
+    });
+
+    test('naming no category anymore, falls back to a tag or a text', () {
+      expect(search([const SearchTerm('Paris', category: true)]),
+          [withBob, withParis]);
+    });
+
+    test('stays apart from the tag and the group of the same name', () {
+      const whole = SearchTerm('Sport', category: true);
+      expect(whole.sameAs(const SearchTerm('sport', category: true)), isTrue);
+      expect(whole.sameAs(const SearchTerm('Sport')), isFalse);
+      expect(whole.sameAs(const SearchTerm('Sport', group: true)), isFalse);
+      expect(whole == const SearchTerm('Sport'), isFalse);
+    });
+  });
 }

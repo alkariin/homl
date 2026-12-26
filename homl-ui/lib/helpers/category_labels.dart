@@ -1,3 +1,4 @@
+import 'package:homl/components/tag_input.dart';
 import 'package:homl/data/models/category.dart';
 import 'package:homl/l10n/app_localizations.dart';
 
@@ -41,4 +42,22 @@ String localizedCategoryName(Category category, AppLocalizations l10n) {
       }
       return category.category;
   }
+}
+
+/// [category] whole, as the search field suggests and chips it: under its
+/// displayed name, with how many tags it stands for.
+TagChipData wholeCategoryChip(Category category, AppLocalizations l10n) {
+  final tags = [
+    for (final tag in category.tags)
+      if (tag.idParentTag == null) tag.tag
+  ];
+  return TagChipData(
+    id: category.id,
+    name: category.category,
+    displayName: localizedCategoryName(category, l10n),
+    color: category.color,
+    highlightColor: category.kind == CategoryKind.other ? null : category.color,
+    members: tags,
+    wholeCategory: l10n.list_categoryTags(tags.length),
+  );
 }
