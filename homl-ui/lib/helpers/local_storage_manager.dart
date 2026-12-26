@@ -34,6 +34,10 @@ enum LocalStorageKey {
   /// top of [themeMode]: kept the same way.
   colorTheme,
 
+  /// The order of the tags on a category's page (a [TagSort] name,
+  /// helpers/tag_usage.dart): kept the same way.
+  tagSort,
+
   /// The API base URL picked on the login screen (helpers/server_address.dart).
   /// Kept across logouts and account deletion: the server is still there.
   serverUrl,

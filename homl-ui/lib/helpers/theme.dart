@@ -165,6 +165,21 @@ extension HomlColorsOf on BuildContext {
       Theme.of(this).extension<HomlColors>() ?? HomlColors.light;
 }
 
+/// The ground of a category's tile and of its page's header: its color
+/// ([hex]) over a card, dimmer in the dark so the ink still reads on it.
+Color categoryGround(BuildContext context, String hex) => Color.alphaBlend(
+    colorFromHex(hex).withValues(
+        alpha: Theme.of(context).brightness == Brightness.dark ? 0.25 : 0.5),
+    context.homl.card);
+
+/// The hairline around [categoryGround].
+Color categoryEdge(BuildContext context, String hex) {
+  final color = colorFromHex(hex);
+  return Theme.of(context).brightness == Brightness.dark
+      ? color.withValues(alpha: 0.35)
+      : darken(color, .3).withValues(alpha: 0.28);
+}
+
 /// Global theme of the app: Encode Sans, plain surfaces, monochrome ink
 /// controls (focus, selection); the gold #D3A934 stays confined to the logo,
 /// small accents and the main action buttons (pastel in the app, full on the
@@ -248,18 +263,6 @@ ThemeData homlTheme(
           fontFamily: fontFamily,
           fontWeight: FontWeight.w600,
         ),
-      ),
-    ),
-    // The floating "New category" is a main action too: the pastel gold of
-    // the buttons, floating over the list.
-    floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: _pastelFill(colors, brightness),
-      foregroundColor: ink,
-      shape: StadiumBorder(side: BorderSide(color: _pastelEdge(brightness))),
-      extendedTextStyle: const TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
       ),
     ),
     // Period picker of the insert form. Material 3 fills the selected segment

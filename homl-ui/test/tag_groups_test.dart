@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -17,6 +18,7 @@ import 'package:homl/helpers/app_message.dart';
 import 'package:homl/helpers/localizations.dart';
 import 'package:homl/helpers/tag_groups.dart';
 import 'package:homl/l10n/app_localizations.dart';
+import 'package:homl/pages/categories/categories.dart';
 import 'package:homl/pages/categories/view/category_management.dart';
 import 'package:homl/pages/home/bloc/home_cubit.dart';
 
@@ -80,6 +82,7 @@ void main() {
   }
 
   setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
     eventsRepository = MockEventsRepository();
     settingsRepository = MockSettingsRepository();
     categoriesRepository = MockCategoriesRepository();
@@ -107,11 +110,13 @@ void main() {
 
   tearDown(() => cubit.close());
 
-  Widget wrap({Widget body = const CategoryManagementBody()}) {
+  Widget wrap({Widget? body}) {
     return MaterialApp(
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: BlocProvider.value(value: cubit, child: Scaffold(body: body)),
+      home: BlocProvider.value(
+          value: cubit,
+          child: Scaffold(body: body ?? CategoriesPage(onShowEvents: (_) {}))),
     );
   }
 
@@ -186,10 +191,8 @@ void main() {
       (tester) async {
     await openPersons(tester);
 
-    final chip = tester
-        .widget<components.Tag>(find.widgetWithText(components.Tag, 'Family'));
-    expect(chip.isGroup, isTrue);
-    expect(chip.color, '#60ccff');
+    expect(find.text('Family'), findsOneWidget);
+    expect(find.text('3 tags, 1 group'), findsOneWidget);
     expect(find.text('No group'), findsOneWidget);
     for (final name in ['Alice', 'Bob', 'Carol']) {
       expect(find.widgetWithText(components.Tag, name), findsOneWidget);
@@ -307,7 +310,7 @@ void main() {
 
       expect(chipOf(tester, 'Carol').selected, isTrue);
       expect(chipOf(tester, 'Alice').selected, isFalse);
-      await tester.enterText(find.byType(TextField), 'Climbing');
+      await tester.enterText(find.byType(TextField).last, 'Climbing');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
@@ -337,7 +340,7 @@ void main() {
 
     // A tag name of another category is taken: typed in the same field, the
     // two would clash.
-    await tester.enterText(find.byType(TextField), 'fondue');
+    await tester.enterText(find.byType(TextField).last, 'fondue');
     await tester.tap(find.widgetWithText(FilterChip, 'Bob'));
     await tester.pumpAndSettle();
     expect(
@@ -345,12 +348,12 @@ void main() {
     expect(saveButton(tester).onPressed, isNull);
 
     // So is a date name.
-    await tester.enterText(find.byType(TextField), 'july');
+    await tester.enterText(find.byType(TextField).last, 'july');
     await tester.pumpAndSettle();
     expect(find.text('This name is reserved for the dates.'), findsOneWidget);
     expect(saveButton(tester).onPressed, isNull);
 
-    await tester.enterText(find.byType(TextField), 'Siblings');
+    await tester.enterText(find.byType(TextField).last, 'Siblings');
     await tester.pumpAndSettle();
     expect(saveButton(tester).onPressed, isNotNull);
 
@@ -366,9 +369,9 @@ void main() {
         .called(1);
   });
 
-  testWidgets('a group is edited from its chip, prefilled', (tester) async {
+  testWidgets('a group is edited from its menu, prefilled', (tester) async {
     await openPersons(tester);
-    await tester.tap(find.widgetWithText(components.Tag, 'Family'));
+    await tester.tap(find.byTooltip('Family'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Edit group'));
     await tester.pumpAndSettle();
@@ -393,7 +396,7 @@ void main() {
 
   testWidgets('deleting a group asks first', (tester) async {
     await openPersons(tester);
-    await tester.longPress(find.widgetWithText(components.Tag, 'Family'));
+    await tester.tap(find.byTooltip('Family'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete group'));
     await tester.pumpAndSettle();

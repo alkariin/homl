@@ -408,6 +408,40 @@
   },
 
   "categories_newCategory": "New category",
+  "categories_newShort": "New",
+  "@categories_newShort": {
+    "description": "The tile creating a category, next to the others: short, agrees with 'category'."
+  },
+  "categories_findTag": "Find a tag",
+  "categories_findTagIn": "Find in {category}",
+  "@categories_findTagIn": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "categories_noTagFound": "No tag found",
+  "categories_groupCount": "{count, plural, =1{1 group} other{{count} groups}}",
+  "@categories_groupCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "categories_showEvents": "{count, plural, =1{Show the event} other{Show the {count} events}}",
+  "@categories_showEvents": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "categories_sort": "Sort the tags",
+  "categories_sortUsage": "Most used",
+  "categories_sortName": "A to Z",
+  "categories_actions": "Edit or delete",
   "categories_editCategory": "Edit category",
   "categories_deleteCategory": "Delete category?",
   "categories_deleteMoveTags": "Move the tags to the Others category",

@@ -1300,6 +1300,66 @@ abstract class AppLocalizations {
   /// **'New category'**
   String get categories_newCategory;
 
+  /// The tile creating a category, next to the others: short, agrees with 'category'.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get categories_newShort;
+
+  /// No description provided for @categories_findTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a tag'**
+  String get categories_findTag;
+
+  /// No description provided for @categories_findTagIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Find in {category}'**
+  String categories_findTagIn(String category);
+
+  /// No description provided for @categories_noTagFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No tag found'**
+  String get categories_noTagFound;
+
+  /// No description provided for @categories_groupCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 group} other{{count} groups}}'**
+  String categories_groupCount(int count);
+
+  /// No description provided for @categories_showEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show the event} other{Show the {count} events}}'**
+  String categories_showEvents(int count);
+
+  /// No description provided for @categories_sort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort the tags'**
+  String get categories_sort;
+
+  /// No description provided for @categories_sortUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Most used'**
+  String get categories_sortUsage;
+
+  /// No description provided for @categories_sortName.
+  ///
+  /// In en, this message translates to:
+  /// **'A to Z'**
+  String get categories_sortName;
+
+  /// No description provided for @categories_actions.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit or delete'**
+  String get categories_actions;
+
   /// No description provided for @categories_editCategory.
   ///
   /// In en, this message translates to:

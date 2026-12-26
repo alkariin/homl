@@ -299,7 +299,15 @@ class _HomeViewState extends State<HomeView>
         body: PageView(
           controller: _pageController,
           children: [
-            const CategoriesPage(),
+            // "Show the events" on a category's page leads to the list.
+            CategoriesPage(onShowEvents: (category) {
+              context.read<ListCubit>().showCategory(category);
+              _userNavigated = true;
+              _ownPageChange = true;
+              _pageController.animateToPage(1,
+                  duration: const Duration(milliseconds: 400),
+                  curve: Curves.ease);
+            }),
             ListPage(typedTag: _typedTag),
             // A created event brings the user back to the list.
             InsertView(
