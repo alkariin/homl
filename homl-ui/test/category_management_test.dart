@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -16,6 +17,7 @@ import 'package:homl/data/repositories/tags.repository.dart';
 import 'package:homl/helpers/app_message.dart';
 import 'package:homl/helpers/localizations.dart';
 import 'package:homl/l10n/app_localizations.dart';
+import 'package:homl/pages/categories/categories.dart';
 import 'package:homl/pages/categories/view/category_management.dart';
 import 'package:homl/pages/home/bloc/home_cubit.dart';
 
@@ -62,6 +64,8 @@ void main() {
   late HomeCubit cubit;
 
   setUp(() {
+    // The order of the tags is read from the device when a page opens.
+    FlutterSecureStorage.setMockInitialValues({});
     eventsRepository = MockEventsRepository();
     categoriesRepository = MockCategoriesRepository();
     tagsRepository = MockTagsRepository();
@@ -90,7 +94,7 @@ void main() {
       supportedLocales: AppLocalizations.supportedLocales,
       home: BlocProvider.value(
         value: cubit,
-        child: const Scaffold(body: CategoryManagementBody()),
+        child: Scaffold(body: CategoriesPage(onShowEvents: (_) {})),
       ),
     );
   }
@@ -103,7 +107,7 @@ void main() {
       supportedLocales: AppLocalizations.supportedLocales,
       home: BlocProvider.value(
         value: cubit,
-        child: const Scaffold(body: CategoryManagementBody()),
+        child: Scaffold(body: CategoriesPage(onShowEvents: (_) {})),
       ),
     ));
     await tester.pumpAndSettle();
@@ -132,7 +136,7 @@ void main() {
     expect(find.text('Delete tag'), findsOneWidget);
   });
 
-  testWidgets('the card counts the synonyms instead of listing them',
+  testWidgets('the page counts the synonyms instead of listing them',
       (tester) async {
     await tester.pumpWidget(wrap());
     await tester.pumpAndSettle();
@@ -190,7 +194,7 @@ void main() {
 
     await tester.tap(find.text('Add a synonym'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Soccer');
+    await tester.enterText(find.byType(TextField).last, 'Soccer');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
@@ -321,7 +325,7 @@ void main() {
     });
   });
 
-  testWidgets('picker mode selects on tap instead of opening the menu',
+  testWidgets('the picker selects on tap instead of opening the sheet',
       (tester) async {
     TagView? selected;
 
@@ -330,9 +334,8 @@ void main() {
       supportedLocales: AppLocalizations.supportedLocales,
       home: BlocProvider.value(
         value: cubit,
-        child: Scaffold(
-            body:
-                CategoryManagementBody(onTagSelected: (tag) => selected = tag)),
+        child:
+            Scaffold(body: TagPicker(onTagSelected: (tag) => selected = tag)),
       ),
     ));
     await tester.pumpAndSettle();
@@ -351,7 +354,7 @@ void main() {
                 find.widgetWithText(components.Tag, 'Football'))
             .count,
         0);
-    // No management affordances in picker mode.
+    // No management affordances in the picker.
     expect(find.text('New tag'), findsNothing);
     expect(find.byIcon(Icons.add), findsNothing);
   });
@@ -362,9 +365,8 @@ void main() {
       supportedLocales: AppLocalizations.supportedLocales,
       home: BlocProvider.value(
         value: cubit,
-        child: Scaffold(
-            body: CategoryManagementBody(
-                showDates: false, onTagSelected: (_) {})),
+        child:
+            Scaffold(body: TagPicker(showDates: false, onTagSelected: (_) {})),
       ),
     ));
     await tester.pumpAndSettle();
@@ -392,7 +394,7 @@ void main() {
 
     // Move targets: every category except Dates and the current one.
     expect(find.text('Hobbies'), findsWidgets);
-    expect(find.text('Dates'), findsOneWidget); // the collapsed tile only
+    expect(find.text('Dates'), findsNothing);
 
     await tester.tap(find.text('Hobbies').last);
     await tester.pumpAndSettle();
@@ -484,8 +486,9 @@ void main() {
       await tester.pumpWidget(wrap());
       await tester.pumpAndSettle();
 
-      // Only the unlocked Hobbies category carries a menu.
-      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.tap(find.text('Hobbies'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Edit or delete'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
@@ -628,7 +631,18 @@ void main() {
       await tester.pumpAndSettle();
 
       // Dates and Others are locked: only Hobbies may be renamed or deleted.
-      expect(find.byType(PopupMenuButton<String>), findsOneWidget);
+      for (final (name, menus) in [
+        ('Dates', 0),
+        ('Others', 0),
+        ('Hobbies', 1)
+      ]) {
+        await tester.tap(find.text(name));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Edit or delete'), findsNWidgets(menus),
+            reason: name);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
     });
   });
 

@@ -800,6 +800,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categories_newCategory => 'New category';
 
   @override
+  String get categories_newShort => 'New';
+
+  @override
+  String get categories_findTag => 'Find a tag';
+
+  @override
+  String categories_findTagIn(String category) {
+    return 'Find in $category';
+  }
+
+  @override
+  String get categories_noTagFound => 'No tag found';
+
+  @override
+  String categories_groupCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count groups',
+      one: '1 group',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String categories_showEvents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show the $count events',
+      one: 'Show the event',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categories_sort => 'Sort the tags';
+
+  @override
+  String get categories_sortUsage => 'Most used';
+
+  @override
+  String get categories_sortName => 'A to Z';
+
+  @override
+  String get categories_actions => 'Edit or delete';
+
+  @override
   String get categories_editCategory => 'Edit category';
 
   @override

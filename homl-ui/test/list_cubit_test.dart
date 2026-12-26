@@ -216,6 +216,23 @@ void main() {
     expect(cubit.state.chosenTagNames(sorted), isEmpty);
   });
 
+  test('showing a category replaces the search, in the list', () {
+    homeCubit = MockHomeCubit();
+    whenListen(homeCubit, const Stream<HomeState>.empty(),
+        initialState: loadedState());
+
+    final cubit = ListCubit(homeCubit)
+      ..addTypedTerm('Movie Night')
+      ..setRange(DayRange(DateTime(2020), DateTime(2021)))
+      ..toggleTimeline();
+    cubit.showCategory(categories.first);
+
+    expect(cubit.state.terms, [const SearchTerm('Others', category: true)]);
+    expect(cubit.state.range, isNull);
+    expect(cubit.state.timeline, isFalse);
+    expect(cubit.state.events, hasLength(3));
+  });
+
   test('a range narrows the search, a new one replaces it', () {
     homeCubit = MockHomeCubit();
     whenListen(homeCubit, const Stream<HomeState>.empty(),

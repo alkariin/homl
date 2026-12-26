@@ -349,7 +349,8 @@ ground, and in the dark the gold at 16 % over a card (`#3D351F`).
 What stays the same in both: the gold accent, the category pastels and the
 red of destructive actions. Tag chips, timeline bars and calendar squares
 are the pastel at low opacity over whatever surface is under them, so they
-dim with it. The square icons of the Categories tab turn over in the dark:
+dim with it, and so do a category's tile and the header of its page
+(`categoryGround`). The square icons of the tag picker turn over in the dark:
 the pastel itself is the icon, over a dimmer square, where the light theme
 darkens it.
 
@@ -370,8 +371,7 @@ system's for that moment.
 
 ## Categories tab: tag & category management
 
-`lib/pages/categories/view/category_management.dart` gives full CRUD on
-categories, tags and synonyms (rules per category kind in
+The Categories tab gives full CRUD on categories, tags and synonyms (rules per category kind in
 `homl-web/docs/default-categories.md`; only the Dates tags are read-only —
 the Others tags are manageable so free tags typed on the insert page can be
 sorted into real categories). The categories come in creation order, except
@@ -380,27 +380,48 @@ by `HomeCubit` to the cached and the fetched lists alike, so the tag picker
 and the "move to" dialog follow). The same step puts the Dates tags in
 reading order — Ongoing, the months from January to December, the years
 oldest first (`compareDateTagNames` in `lib/helpers/date_tags.dart`) — where
-the backend lists them by creation. Each category is an expandable card: a colored
-icon, the name and a tag count in the header, the tag chips and a "New tag"
-pill in the body; category edit/delete live in the header's "⋮" menu (hidden
-for locked categories and in picker mode). The body shows the **main tags
-only**, side by side: a tag's synonyms are a small count on its chip (`count`
-on the `Tag` component), so a synonym pushed to the next line can no longer
-pass for a tag of its own. `CategoryManagementBody` has two modes: the
-management view of the Categories tab, where a tap (or a long press) on a tag
-opens its **sheet** (`_showTagSheet`): the tag and its category, its synonyms,
-"Add a synonym", then rename, move, make it a synonym and delete. The sheet
-follows the `HomeCubit`, so a synonym added or a rename made from it shows at
-once, and it closes if the tag goes away; a read-only tag (Dates) opens it only to list its
-synonyms, if it has any. The other mode is a read-only picker
-(`showTagPickerSheet`, opened from the browse button of the tag inputs, and
-titled "Choose a tag" since the button no longer says what it opens) where
-tapping a tag hands it to the caller — the main tag only, without the synonym
-count: it finds the events of its synonyms anyway. The picker's `showDates`
-says whether the Dates category is listed: true on the Search tab (filtering
-on a month or a year is fair game), false on the Insert tab, where an event's
-date tags come from its period and picking one by hand would either do nothing
-or fight that derivation.
+the backend lists them by creation.
+
+- **The tab** (`lib/pages/categories/categories.dart`) shows each category as
+  a low tile in its color, two in a row on a phone: its name, how many tags
+  it holds, and its most used tags on one line (`tagEventCounts` in
+  `lib/helpers/tag_usage.dart`, counted on the device, a synonym with its main
+  tag). Dates comes last here, since there is nothing to manage in it, then a
+  dashed tile creates a category. The field above **finds a tag** in any
+  category, by its name or a synonym's: while something is typed, the tags
+  found take the tiles' place, under their category. A tap on one opens its
+  sheet, a tap on the category its page.
+- **A category's page** (`CategoryPage`) opens from its tile: a header in its
+  color with the name and the number of tags and groups, the tags, and a bar
+  at the bottom with "New tag" and "New group". The "⋮" edits or deletes the
+  category (absent when it is locked). "Show the 12 events" closes the page
+  and searches the category in the Search tab, in place of the search that was
+  there (`ListCubit.showCategory`); it is left out when there is no event, and
+  for Dates, which every event is filed under. The tags are narrowed by a
+  field, and sorted by use or by name; the order picked is kept on this device
+  (`LocalStorageKey.tagSort`). The page follows the `HomeCubit`: it closes if
+  the category goes away, and stays on one created offline when the server
+  gives it its id.
+- The page shows the **main tags only**, side by side: a tag's synonyms are a
+  small count on its chip (`count` on the `Tag` component), so a synonym pushed
+  to the next line cannot pass for a tag of its own. A tap (or a long press) on
+  a tag opens its **sheet** (`_showTagSheet` in
+  `lib/pages/categories/view/category_management.dart`, with the dialogs): the
+  tag and its category, its synonyms, "Add a synonym", then rename, move, make
+  it a synonym and delete. The sheet follows the `HomeCubit`, so a synonym
+  added or a rename made from it shows at once, and it closes if the tag goes
+  away; a read-only tag (Dates) opens it only to list its synonyms, if it has
+  any.
+- **The tag picker** (`TagPicker`, in `showTagPickerSheet`) is read-only and
+  keeps the categories as expandable cards. It opens from the browse button of
+  the tag inputs, titled "Choose a tag" since the button does not say what it
+  opens. Tapping a tag hands it to the caller — the main tag only, without the
+  synonym count: it finds the events of its synonyms anyway. Its `showDates`
+  says whether the Dates category is listed: true on the Search tab (filtering
+  on a month or a year is fair game), false on the Insert tab, where an event's
+  date tags come from its period and picking one by hand would either do
+  nothing or fight that derivation.
+
 Destructive actions confirm with the counts served by `GET /tags/:id/usage` /
 `GET /categories/:id/usage`:
 
@@ -428,9 +449,9 @@ Destructive actions confirm with the counts served by `GET /tags/:id/usage` /
 - a synonym (tap its row in the tag sheet, or its "⋮") can be renamed,
   detached, made a synonym of another tag (above) or deleted — deletion
   confirms that its events are repointed to the main tag;
-- a **tag group** (see below) is created from the "New group" pill, next to
-  "New tag" (offered once the category has a tag), and edited or deleted
-  from its chip;
+- a **tag group** (see below) is created from "New group", next to "New tag"
+  at the bottom of the page (offered once the category has a tag), and edited
+  or deleted from the "⋮" of its heading;
 - deleting a category offers to move its tags to the Others category
   (default, so a hasty confirm loses nothing), delete them while keeping the
   events (those left without another non-date tag keep their date only), or
@@ -448,15 +469,15 @@ A tag group is a named set of main tags of one category ("Family" = Alice and
 Bob) that the tag inputs expand into its tags: it is never chipped, never
 linked to an event (`homl-web/docs/tag-groups.md`). In the app:
 
-- the expanded card of a category that has groups lists its tags **group by
-  group** (`tagSections` in `lib/helpers/tag_groups.dart`): a heading per
-  group — its chip, marked with a stack icon, and how many tags it holds
+- the page of a category that has groups lists its tags **group by group**
+  (`tagSections` in `lib/helpers/tag_groups.dart`): a heading per group — a
+  stack icon, its name and how many tags it holds
   ("No tags left" once they were all deleted) — with its tags under it, then
   "No group" for the tags none holds. A tag in two groups shows in both. A
   tap on a heading folds its section (the chevron turns sideways); the
-  folded sections live in the card's state, not across restarts. A category
-  without groups keeps its tags side by side. The picker sheet shows the
-  same sections, minus those with nothing to pick;
+  folded sections are kept while the page is open. A category without groups
+  keeps its tags side by side. The picker sheet shows the same sections, the
+  group as a chip to pick, minus those with nothing to pick;
 - a tag's sheet lists the groups of its category under its synonyms, as
   filter chips ticked for those holding the tag (`_GroupToggles`): a tap
   puts it in or takes it out with a full-state `updateTagGroup`, the chip
@@ -512,6 +533,7 @@ tags, through their synonyms, and `-Persons` those carrying none.
   was typed, and the category stays one tap away. Quotes still look the word
   up in the descriptions.
 - **In the picker sheet**, an "All" pill on the category's card adds it.
+- **From the category's page**, "Show the 12 events" searches it alone.
 - Its chip wears the tags icon of the Categories tab. It has no any/all pill
   like a group's: no event carries every person.
 - **Dates** is not offered, since every event has date tags; its tags are.
@@ -1179,8 +1201,7 @@ small accents and the main action buttons:
   the Dates chips, 30 % over the card (22 % in the dark theme), a gold
   hairline, the label in ink. The shared `Button` (`lib/components/button.dart`)
   spans the width of its form and takes an optional leading `icon` (the ✓ of
-  "Create event"). The floating "New category" of the Categories tab wears
-  the same pastel (`floatingActionButtonTheme`);
+  "Create event");
 - **on the entrance screens** — login, register, forgot password, E2EE
   restore — it is the full gold with a dark label (`Button(entrance: true)`,
   or `style: entranceButtonStyle(context)` on a bare `ElevatedButton`): the

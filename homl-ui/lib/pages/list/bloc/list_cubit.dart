@@ -72,6 +72,14 @@ class ListCubit extends Cubit<ListState> {
     if (term != null && !term.quoted) _addTerm(term.asCategory());
   }
 
+  /// Searches [category] alone, in place of whatever was asked: "Show the 12
+  /// events" on its page finds those twelve, in the list: the timeline only
+  /// has the periods among them.
+  void showCategory(Category category) {
+    if (state.timeline) toggleTimeline();
+    _search([SearchTerm(category.category, category: true)], null);
+  }
+
   /// Switches a group term between one of its tags and all of them.
   void toggleGroupAll(SearchTerm term) {
     final index = state.terms.indexOf(term);

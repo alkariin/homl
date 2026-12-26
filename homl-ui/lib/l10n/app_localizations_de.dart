@@ -807,6 +807,54 @@ class AppLocalizationsDe extends AppLocalizations {
   String get categories_newCategory => 'Neue Kategorie';
 
   @override
+  String get categories_newShort => 'Neu';
+
+  @override
+  String get categories_findTag => 'Tag finden';
+
+  @override
+  String categories_findTagIn(String category) {
+    return 'In $category finden';
+  }
+
+  @override
+  String get categories_noTagFound => 'Kein Tag gefunden';
+
+  @override
+  String categories_groupCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Gruppen',
+      one: '1 Gruppe',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String categories_showEvents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Die $count Ereignisse anzeigen',
+      one: 'Das Ereignis anzeigen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categories_sort => 'Tags sortieren';
+
+  @override
+  String get categories_sortUsage => 'Meistgenutzt';
+
+  @override
+  String get categories_sortName => 'A bis Z';
+
+  @override
+  String get categories_actions => 'Bearbeiten oder löschen';
+
+  @override
   String get categories_editCategory => 'Kategorie bearbeiten';
 
   @override
