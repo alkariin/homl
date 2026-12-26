@@ -347,7 +347,7 @@ ivory — so `highlight` is a near-white cream (`#FFFBF0`), lighter than the
 ground, and in the dark the gold at 16 % over a card (`#3D351F`).
 
 What stays the same in both: the gold accent, the category pastels and the
-red of destructive actions. Tag chips, timeline bars and calendar squares
+red of destructive actions. Tag chips, timeline marks and calendar squares
 are the pastel at low opacity over whatever surface is under them, so they
 dim with it, and so do a category's tile and the header of its page
 (`categoryGround`). The square icons of the tag picker turn over in the dark:
@@ -710,9 +710,8 @@ a month never splits); `lib/pages/list/view/event_feed.dart` draws them with
 - **The row**: the day and the weekday on the left (`25` / `SUN`), then a dot
   on the **rail** joining the events of a month — from its first dot to its
   last, so each month reads as one thread — then the card. The dot wears the
-  color of the event's first tag in a real category, the same rule as its bar
-  on the timeline (`timelineColor` in `ListPage`), a quarter of the way to
-  black so a pastel stays visible; an untagged or Others-only event gets the
+  color of the event's first tag in a real category (`eventColor` in
+  `ListPage`), a quarter of the way to black so a pastel stays visible; an untagged or Others-only event gets the
   neutral grey.
 - **The card**: the period line when there is one, then every tag (a `Wrap`,
   never truncated), then two lines of description. The period line is
@@ -777,7 +776,7 @@ alike, and are never a day behind.
   first — the likeliest to end soon, where a period of years would otherwise
   always lead. A row each, on the card color: a dot in the color of its
   first real tag (as on the rail), what it is (its tags, or the first line
-  of its description, as on the timeline), "for 22 days · Nov 28, 2026"
+  of its description), "for 22 days · Nov 28, 2026"
   ("Started today" on its first day), and an **End** button. The first three
   show; the others unfold under "2 more". No open period, no panel.
 
@@ -833,10 +832,10 @@ alike, and are never a day behind.
 
 ## Search tab: the activity calendar
 
-Under the "Last time" summary, a search with a term gets a calendar of its
-activity, GitHub style (`lib/pages/list/view/activity_calendar.dart`,
-`lib/helpers/activity.dart`): a column per week, Monday to Sunday, a square
-per day, the darker the more results that day — one shade per event, four
+Under the "Last time" summary, in the list, a search with a term gets a
+calendar of its activity, GitHub style
+(`lib/pages/list/view/activity_calendar.dart`, `lib/helpers/activity.dart`): a
+column per week, Monday to Sunday, a square per day, the darker the more results that day — one shade per event, four
 and more alike (a journal's days rarely hold many). A period counts on every
 day it covers, an open one until today.
 
@@ -859,37 +858,43 @@ day it covers, an open one until today.
 
 ## Search tab: the timeline
 
-The app bar of the Search tab carries a view switch (`_viewSwitch` in
-`lib/pages/home/view/home.dart`, a Gantt icon, a list icon once switched):
-the event list, or the **timeline** of the periods among the same
-results (`ListState.timeline`, `ListCubit.toggleTimeline`). The search is
-untouched by the switch, so the timeline follows it: `Work` lays the jobs
-out, `-Trip` drops the trips, a range keeps the periods overlapping it. The
-"Last time" summary stays above it; the "On this day" strip belongs to the
-list. The choice lasts as long as the session.
+A switch above the results, "List" or "Timeline" (`_ViewSwitch` in
+`lib/pages/list/list.dart`), shows them as the event list or as a
+**timeline**: when each category, and each of its tags, was there
+(`ListState.timeline`, `ListCubit.toggleTimeline`). It is an overview of the
+whole journal, and it follows a search like the list does: `Persons` leaves
+the events with someone, `-Trips` drops the trips. The "Last time" summary
+stays above it; the "Ongoing" and "On this day" panels and the activity
+calendar belong to the list. The choice lasts as long as the session.
 
-- **What it shows** (`timelineOf` in `lib/helpers/timeline.dart`): every
-  closed or open period, one row each, newest first (by start, then by end).
-  An open period runs until today. Single-day events have no length to
-  draw: they are left out and counted under the rows ("2 single-day events
-  are not shown"). No period at all gives a short explanation of what makes
-  one instead.
-- **The axis** spans whole years, from 1 January of the earliest start to
-  the end of the latest year reached, and fits the screen width: no
-  horizontal scrolling. It is pinned on top while the rows scroll, labelled
-  every year when the labels fit and otherwise every 2, 5, 10… years on
-  round ones (`Timeline.tickYears`). Faint year lines run through the rows,
-  and a gold line (a dot on the axis) marks today.
-- **A row** (`lib/pages/list/view/period_timeline.dart`) is named by its
-  tags without the date tags, like a card without room for chips; then by
-  the first line of its description; then by its dates ("Mar 2021 –
-  Jun 2021"). Its length sits on the right, on the period badge scale ("3
-  years", "for 2 years" while it goes on). The bar wears the color of its
-  first tag in a real category; a period with only Others tags, or none, is
-  drawn in the neutral grey, as the pale Others grey would vanish on the
-  light background. An open period fades out on the right. A bar is at least
-  6 px wide, so a few days stay visible on a long axis. A tap opens the
-  event's detail sheet, as a card does.
+- **The rows** (`timelineOf` in `lib/helpers/timeline.dart`): one per
+  category with an event, in the order of the app. A tap on its name unfolds
+  it into a row per main tag, the most used first, a synonym counting for its
+  main tag. The unfolded categories live in the `ListCubit`
+  (`ListState.expanded`); a category searched whole unfolds by itself. Dates
+  has no row, since the axis says it. The events without a tag have a last
+  row, "No tag", so nothing is left out.
+- **What is drawn** (`lib/pages/list/view/tag_timeline.dart`): a **mark** per
+  month with events, the darker the more, on the shades of the activity
+  calendar; a **band** per period of a month or more, fading out on the right
+  while it goes on. A shorter period is a mark in the month it starts, as it
+  would be thinner than one. On a long axis, where a month is under 3 px, a
+  mark stands for a quarter, half a year or a year, and takes more events to
+  darken. Both wear the category's color; Others and "No tag" are grey.
+- **The axis** spans whole years, from the earliest event to the latest, and
+  fits the screen width: no horizontal scrolling. It is pinned on top while
+  the rows scroll, labelled every year when the labels fit and otherwise every
+  2, 5, 10… years on round ones (`Timeline.tickYears`). A gold line (a dot on
+  the axis) marks today. A search on some days cuts what goes beyond them, so
+  a single year is drawn over its months.
+- **A tap** leads to the list (`ListCubit.showPicked`): on a tag's name, its
+  events; on something drawn, the events of that row in the year under the
+  finger, or in the month on an axis of one year (`Timeline.rangeAt`), as a
+  finger could not aim at a month any thinner. It adds to the search, so the
+  timeline then shows that year month by month. Where nothing is drawn, a tap
+  does what the name does.
+- It is worked out at render time from the events in memory, so it works
+  offline and for an E2EE account.
 - It is slivers (`SliverMainAxisGroup`) in the page's `CustomScrollView`, so
   the pull to refresh works the same in both views.
 

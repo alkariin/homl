@@ -253,15 +253,11 @@
       "date": { "type": "String" }
     }
   },
-  "list_showTimeline": "Show the timeline",
-  "list_showList": "Show the list",
-  "timeline_empty": "No period here. An event with an end date, or still ongoing, shows up on the timeline.",
-  "timeline_singleDays": "{count, plural, =1{1 single-day event is not shown} other{{count} single-day events are not shown}}",
-  "@timeline_singleDays": {
-    "description": "Under the timeline: the results it leaves out, which have no length to draw.",
-    "placeholders": {
-      "count": { "type": "int" }
-    }
+  "list_viewList": "List",
+  "list_viewTimeline": "Timeline",
+  "timeline_untagged": "No tag",
+  "@timeline_untagged": {
+    "description": "Name of the last row of the timeline: the events without any tag."
   },
   "list_noEvents": "No events found",
   "list_editEvent": "Edit event",

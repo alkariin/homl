@@ -574,25 +574,13 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get list_showTimeline => 'Zeitleiste anzeigen';
+  String get list_viewList => 'Liste';
 
   @override
-  String get list_showList => 'Liste anzeigen';
+  String get list_viewTimeline => 'Zeitstrahl';
 
   @override
-  String get timeline_empty =>
-      'Hier gibt es keinen Zeitraum. Ein Ereignis mit Enddatum oder noch laufend erscheint auf der Zeitleiste.';
-
-  @override
-  String timeline_singleDays(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count eintägige Ereignisse werden nicht angezeigt',
-      one: '1 eintägiges Ereignis wird nicht angezeigt',
-    );
-    return '$_temp0';
-  }
+  String get timeline_untagged => 'Ohne Tag';
 
   @override
   String get list_noEvents => 'Keine Ereignisse gefunden';

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:homl/l10n/app_localizations.dart';
 
@@ -30,7 +31,7 @@ import 'package:homl/pages/list/view/group_mode_pill.dart';
 import 'package:homl/pages/list/view/last_time_summary.dart';
 import 'package:homl/pages/list/view/on_this_day_strip.dart';
 import 'package:homl/pages/list/view/ongoing_panel.dart';
-import 'package:homl/pages/list/view/period_timeline.dart';
+import 'package:homl/pages/list/view/tag_timeline.dart';
 
 class ListPage extends StatelessWidget {
   /// Chip of a term looked up in the descriptions: a neutral grey, so it
@@ -107,13 +108,22 @@ class ListPage extends StatelessWidget {
         (chip.isGroup || chip.isCategory ? null : named.firstOrNull);
   }
 
-  /// "Mar 3, 2019 – Aug 12, 2021", or the one day.
+  /// "Mar 3, 2019 – Aug 12, 2021", or the one day; "2024" or "July 2024" for
+  /// a whole year or month, as the timeline picks them.
   static String _rangeLabel(DayRange range, String locale) {
+    final DayRange(:first, :last) = range;
+    if (first.day == 1 && last.add(const Duration(days: 1)).day == 1) {
+      if (first.year == last.year && first.month == 1 && last.month == 12) {
+        return DateFormat.y(locale).format(first);
+      }
+      if (first.year == last.year && first.month == last.month) {
+        return DateFormat.yMMMM(locale).format(first);
+      }
+    }
     final format = DateFormat.yMMMd(locale);
-    final first = format.format(range.first);
-    return range.first == range.last
-        ? first
-        : '$first \u2013 ${format.format(range.last)}';
+    return first == last
+        ? format.format(first)
+        : '${format.format(first)} \u2013 ${format.format(last)}';
   }
 
   @override
@@ -149,9 +159,9 @@ class ListPage extends StatelessWidget {
           return idCategory != null && dateIds.contains(idCategory);
         }
 
-        // A timeline row is called by its tags, like a card without the
-        // room for chips; the first line of the description otherwise.
-        String timelineLabel(Event event) {
+        // What goes on is called by its tags, there is no room for chips;
+        // the first line of the description otherwise.
+        String eventLabel(Event event) {
           final names = [
             for (final tag in event.tags)
               if (!isDateTag(tag)) localizedTagName(tag.tag, locale),
@@ -160,10 +170,10 @@ class ListPage extends StatelessWidget {
           return event.description.trim().split('\n').first.trim();
         }
 
-        // Its bar wears the color of its first tag in a real category. The
+        // Its dot wears the color of its first tag in a real category. The
         // pale Others grey would vanish on the light background: such a
-        // bar, like an untagged one, is drawn in the darker neutral grey.
-        String? timelineColor(Event event) {
+        // dot, like an untagged one, is drawn in the darker neutral grey.
+        String? eventColor(Event event) {
           for (final tag in event.tags) {
             if (isDateTag(tag)) continue;
             final view = homeState.allTagsMap[tag.tag];
@@ -192,8 +202,9 @@ class ListPage extends StatelessWidget {
             eventFeed(listState.events, collapsed: listState.collapsed);
 
         // The activity calendar shows what the terms find, whatever day
-        // range narrows the results: picking a day must not empty it.
-        final activity = listState.terms.isEmpty
+        // range narrows the results: picking a day must not empty it. The
+        // timeline does without: it is a calendar of its own.
+        final activity = listState.terms.isEmpty || listState.timeline
             ? null
             : searchEvents(homeState.events, homeState.categories,
                 terms: listState.terms, today: today);
@@ -211,14 +222,19 @@ class ListPage extends StatelessWidget {
 
         // Above the list, scrolling with it.
         final headers = <Widget>[
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+            sliver: SliverToBoxAdapter(
+                child: _ViewSwitch(timeline: listState.timeline)),
+          ),
           if (ongoing.isNotEmpty)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.only(top: 22),
                 child: OngoingPanel(
                   events: ongoing,
-                  label: timelineLabel,
-                  color: timelineColor,
+                  label: eventLabel,
+                  color: eventColor,
                   onTap: (event) => showEventDetailSheet(context, event: event),
                   today: today,
                 ),
@@ -377,15 +393,23 @@ class ListPage extends StatelessWidget {
                                 physics: const AlwaysScrollableScrollPhysics(),
                                 slivers: [
                                   ...headers,
-                                  PeriodTimeline(
-                                    timeline:
-                                        timelineOf(listState.events, today),
+                                  TagTimeline(
+                                    timeline: timelineOf(
+                                        listState.events, homeState.categories,
+                                        today: today, range: range),
                                     today: today,
-                                    labelOf: timelineLabel,
-                                    colorOf: timelineColor,
-                                    onTap: (event) => showEventDetailSheet(
-                                        context,
-                                        event: event),
+                                    expanded: listState.expanded,
+                                    onToggle: (category) => context
+                                        .read<ListCubit>()
+                                        .toggleCategory(category.id),
+                                    onShow: (category, tag, range) => context
+                                        .read<ListCubit>()
+                                        .showPicked(
+                                            tag == null
+                                                ? SearchTerm(category.category,
+                                                    category: true)
+                                                : SearchTerm(tag.tag),
+                                            range),
                                   ),
                                 ],
                               )
@@ -422,7 +446,7 @@ class ListPage extends StatelessWidget {
                                       tagColorResolver: (tagName) =>
                                           homeState.allTagsMap[tagName]?.color,
                                       isDateTag: isDateTag,
-                                      dotColor: timelineColor(event),
+                                      dotColor: eventColor(event),
                                       onTap: () => showEventDetailSheet(context,
                                           event: event),
                                     ),
@@ -433,5 +457,35 @@ class ListPage extends StatelessWidget {
         ]);
       });
     });
+  }
+}
+
+/// "List" or "Timeline": how the results under it are shown.
+class _ViewSwitch extends StatelessWidget {
+  final bool timeline;
+
+  const _ViewSwitch({required this.timeline});
+
+  @override
+  Widget build(BuildContext context) {
+    final localization = AppLocalizations.of(context)!;
+
+    return SegmentedButton<bool>(
+      showSelectedIcon: false,
+      expandedInsets: EdgeInsets.zero,
+      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+      segments: [
+        ButtonSegment(
+            value: false,
+            icon: const FaIcon(FontAwesomeIcons.listUl, size: 14),
+            label: Text(localization.list_viewList)),
+        ButtonSegment(
+            value: true,
+            icon: const FaIcon(FontAwesomeIcons.chartGantt, size: 14),
+            label: Text(localization.list_viewTimeline)),
+      ],
+      selected: {timeline},
+      onSelectionChanged: (_) => context.read<ListCubit>().toggleTimeline(),
+    );
   }
 }

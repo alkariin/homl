@@ -23,8 +23,8 @@ and `periodDateTagNames` (`lib/helpers/date_tags.dart`) on the client, the
 form in `lib/pages/insert/`, the period line (`periodLine`, which replaced
 the card badge with the cards, see §7.1) in the event list and the "On this
 day" panel, the sheet in `lib/pages/list/view/event_detail_sheet.dart`, and the
-timeline of the Search tab, which lays the periods out on an axis of years,
-in `lib/pages/list/view/period_timeline.dart` (homl-ui README, "Search tab:
+timeline of the Search tab, which draws the long periods as bands on the row
+of each of their tags, in `lib/pages/list/view/tag_timeline.dart` (homl-ui README, "Search tab:
 the timeline"). The routes are in
 [api.md](api.md); what covers it at each layer is in
 [TESTING.md](../TESTING.md). Written as a design before the code and kept as

@@ -1072,29 +1072,23 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No event} =1{1 event} other{{count} events}} · {date}'**
   String activity_day(int count, String date);
 
-  /// No description provided for @list_showTimeline.
+  /// No description provided for @list_viewList.
   ///
   /// In en, this message translates to:
-  /// **'Show the timeline'**
-  String get list_showTimeline;
+  /// **'List'**
+  String get list_viewList;
 
-  /// No description provided for @list_showList.
+  /// No description provided for @list_viewTimeline.
   ///
   /// In en, this message translates to:
-  /// **'Show the list'**
-  String get list_showList;
+  /// **'Timeline'**
+  String get list_viewTimeline;
 
-  /// No description provided for @timeline_empty.
+  /// Name of the last row of the timeline: the events without any tag.
   ///
   /// In en, this message translates to:
-  /// **'No period here. An event with an end date, or still ongoing, shows up on the timeline.'**
-  String get timeline_empty;
-
-  /// Under the timeline: the results it leaves out, which have no length to draw.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 single-day event is not shown} other{{count} single-day events are not shown}}'**
-  String timeline_singleDays(int count);
+  /// **'No tag'**
+  String get timeline_untagged;
 
   /// No description provided for @list_noEvents.
   ///
